@@ -316,7 +316,7 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
 
 
 /* ---------- Premium manual payment (Telebirr / CBE / Binance USDT) ---------- */
-const payDetails=()=>store.get("aw_paydetails",{priceEtb:"200",priceUsdt:"2",telebirr:"0982923434",telebirrName:"Kedre",cbe:"1000189574804",cbeName:"Kedre Seman",usdt:"TLwB2hgehcmrNLysWUgdoF6J8om9xeEkUG",usdtNetwork:"TRC20"});
+const payDetails=()=>store.get("aw_paydetails",{priceEtb:"",priceUsdt:"10",telebirr:"0982923434",telebirrName:"Kedre",cbe:"1000189574804",cbeName:"Kedre Seman",usdt:"TLwB2hgehcmrNLysWUgdoF6J8om9xeEkUG",usdtNetwork:"TRC20"});
 const isPremiumTpl=cv=>!!tplOf(cv).premium;
 const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
 async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
@@ -403,26 +403,22 @@ const FAQS=[
  ["Does the AI invent experience for me?","No. Applywork's writing help rewrites and strengthens what you provide and suggests skills for your profession. Where a number would help, it leaves a placeholder like [X]% for you to replace with your real figure."],
  ["Where is my CV stored?","Right now your documents are saved automatically in this browser on this device. Cloud accounts with secure sync across devices are coming; until then, download a PDF or DOCX backup of important CVs."],
  ["Can I make more than one CV?","Yes — create, duplicate, rename and switch between multiple CV versions, for example one tailored to each job you apply for."]];
-function pricingCards(){const p=store.get("aw_pricing",null);
- const premiumPrice=p&&p.monthly?`<div class="price">${esc(p.currency||"$")}${esc(p.monthly)}<small> / month</small></div>
-   <p class="muted">or ${esc(p.currency||"$")}${esc(p.annual||"")} billed annually. Recurring subscription — cancel anytime before renewal. Checkout is coming soon; joining the waitlist charges nothing.</p>`
-  :`<div class="price">Coming soon</div><p class="muted">Premium is in development. Price to be announced — join the waitlist and we will tell you first. Nothing to pay today.</p>`;
+function pricingCards(){
  return`<div class="grid grid-2" style="max-width:880px;margin:0 auto">
  <article class="card price-card"><span class="badge">Active now</span><h3>Free</h3>
   <div class="price">Free<small> — no card required</small></div>
-  <ul class="check-list"><li>All launch CV templates</li><li>Full CV builder with live preview</li>
+  <ul class="check-list"><li>Free CV templates</li><li>Full CV builder with live preview</li>
   <li>AI writing assistance</li><li>Cover letter generator</li><li>ATS checker &amp; job matcher</li>
   <li>Multiple CV versions</li><li>PDF &amp; DOCX downloads — no watermark</li></ul>
   <a class="btn btn-primary" href="#builder" style="width:100%">Create My CV — Free</a></article>
- <article class="card price-card featured"><span class="badge blue">Premium</span><h3>Premium</h3>
-  ${premiumPrice}
+ <article class="card price-card featured"><span class="badge premium">★ Premium</span><h3>Premium</h3>
+  <div class="price">$10<small> — one-time payment</small></div>
+  <p class="muted">Pay once via Telebirr, CBE or Binance USDT. Send your screenshot in the on-site chat and admin unlocks Premium for your account.</p>
   <ul class="check-list"><li>Exclusive premium templates</li><li>Advanced AI rewriting</li>
   <li>Unlimited AI generations</li><li>Cloud sync across devices</li><li>Advanced design controls</li>
   <li>Priority support</li></ul>
-  <form id="waitlistForm" class="inline-form"><label class="sr" for="waitlistEmail">Email for Premium waitlist</label>
-  <input id="waitlistEmail" type="email" required placeholder="you@example.com">
-  <button class="btn btn-navy" type="submit">Join Waitlist</button></form>
-  <p class="form-msg" id="waitlistMsg" role="status"></p></article></div>`}
+  <button class="btn btn-navy" style="width:100%" onclick="awOpenChat(false)">💬 Get Premium — Chat with Admin</button>
+  </article></div>`}
 function bindWaitlist(){const f=$("#waitlistForm");if(!f)return;
  f.addEventListener("submit",e=>{e.preventDefault();const email=$("#waitlistEmail").value.trim().toLowerCase();
   const list=store.get("aw_waitlist",[]);if(!list.includes(email))list.push(email);store.set("aw_waitlist",list);
