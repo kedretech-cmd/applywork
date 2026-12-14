@@ -399,7 +399,10 @@ function forgot(){openModal(`${modalHead("Password recovery")}
  <p>Cloud password recovery by email launches with cloud accounts. For now, accounts live in this browser — if you cannot sign in, you can keep building as a guest and create a new local account; your guest CVs stay available.</p>
  <button class="btn btn-primary" onclick="AW.authModal('up')">Create a new local account</button>`)}
 function signOut(){store.del("aw_session");currentCVId=store.get("aw_current_guest",null);closeModal();updateAuthBtn();toast("Signed out.");route()}
-function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.split(" ")[0]+" ▾":"Sign In"}
+function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.split(" ")[0]+" ▾":"Sign In";
+ const nav=document.querySelector(".nav-signin");
+ if(nav){nav.textContent=s?"👤 "+s.name+" · Dashboard":"Sign In";
+  nav.onclick=e=>{e.preventDefault();if(session())location.hash="#dashboard";else AW.authModal("in")}}}
 
 /* ---------- shared page pieces ---------- */
 function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFav=favs().includes(t.id);
