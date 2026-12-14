@@ -878,7 +878,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
     <button class="btn btn-danger btn-sm" onclick="AW.clearDemoData()">Clear demo data</button>
     <button class="btn btn-ghost btn-sm" onclick="AW.lockAdmin()">Lock admin</button></div></div>
   </div>
-  <div class="card" style="margin-top:26px"><h3>Premium payment & Google settings</h3>
+  <div class="card" id="adm-pay" style="margin-top:26px"><h3>💰 Price & Payment settings</h3>
    <p class="muted">Premium templates (★) need payment before download. Customers pay manually, send screenshot/transaction ID to Telegram @kedres or WhatsApp, you verify, then generate their unlock code below and send it to them.</p>
    ${(()=>{const d=payDetails();return `<div class="row3">
     <div class="field"><label>Price (ብር)</label><input id="payEtb" value="${esc(d.priceEtb)}" placeholder="499"></div>
