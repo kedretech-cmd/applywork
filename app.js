@@ -21,6 +21,7 @@ const TEMPLATES=[
  {id:"duo",name:"Duo Columns",cat:"Modern",level:"Experienced",ats:false,layout:"twocol",accent:"#be185d",font:"Inter",desc:"Two-column balance of experience and skills."},
  {id:"heritage",name:"Heritage Classic",cat:"Professional",level:"Senior",ats:true,layout:"centered",accent:"#92400e",font:"Georgia",desc:"Traditional centred heading, timeless feel."},
  {id:"signal",name:"Signal Tech",cat:"ATS-Friendly",level:"Any",ats:true,layout:"sidebar",accent:"#0f172a",font:"Inter",desc:"Dark sidebar built for technical skill lists."},
+ {id:"burgundyclassic",premium:true,name:"Burgundy Classic",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#8e2434",font:"Georgia",photo:true,desc:"Deep burgundy sidebar, round photo and classic serif headings."},
  {id:"sahara",premium:true,name:"Sahara Elegant",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#8a5a44",font:"'Playfair Display',Georgia",photo:true,desc:"Warm beige elegance, serif name, pill headings and skill bars."},
  {id:"citrus",premium:true,name:"Citrus Portfolio",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Bright orange boxed sections for portfolio-led profiles."},
  {id:"mono",name:"Mono Bold",cat:"Creative",level:"Experienced",ats:false,layout:"classic",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Black-and-white editorial boldness with red accents."},
