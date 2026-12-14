@@ -104,7 +104,7 @@ function sectionHTML(cv,key){
 function renderCV(cv,opts){
  opts=opts||{};const t=tplOf(cv),p=cv.personal,d=cv.design||{};
  const layout=d.layout||t.layout,accent=d.accent||t.accent,font=d.font||t.font;
- const style=`--cv-accent:${accent};font-family:${font},Inter,system-ui,sans-serif;${opts.fontSize?`font-size:${opts.fontSize}px;`:""}line-height:${d.spacing||1.45}`;
+ const style=`--cv-accent:${accent};font-family:${font},Inter,system-ui,sans-serif;--cv-fs:${opts.fontSize||13};line-height:${d.spacing||1.45}`;
  const contact=[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
  const photo=(d.showPhoto!==false&&p.photo)?`<img class="cv-photo" src="${p.photo}" alt="">`:"";
  const head=`<div class="cv-head">${photo}<div class="cv-name">${esc(p.fullName)||"Your Name"}</div><div class="cv-title">${esc(p.title)||"Professional Title"}</div><div class="cv-contact">${contact}</div></div>`;

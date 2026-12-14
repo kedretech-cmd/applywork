@@ -232,3 +232,21 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
  #printArea .cv-doc.layout-sidebar .cv-inner{min-height:296mm}
  #printArea .cv-side,#printArea .cv-top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* --- exact WYSIWYG scaling: preview = PDF at any size (2026-12-14) --- */
+.cv-doc{container-type:inline-size}
+.cv-doc .cv-inner,.cv-doc .cv-top{font-size:calc(var(--cv-fs,13)*0.15625cqw)}
+.cv-title{margin:.15em 0 .3em}
+.cv-h{padding-bottom:.15em;margin:.92em 0 .46em}
+.cv-doc p{margin:.23em 0}
+.cv-doc ul{margin:.23em 0 .46em;padding-left:1.23em}
+.cv-doc li{margin:.15em 0}
+.cv-item{margin-bottom:.62em}
+.cv-item-head{gap:.77em}
+.cv-tags{gap:.31em}
+.cv-tags span{padding:.08em .62em}
+.cv-photo{width:11.6cqw;height:11.6cqw;margin:0 0 .62em .92em}
+.cv-side .cv-photo{margin:0 0 .77em}
+.cv-doc.layout-centered .cv-photo{margin:0 auto .62em}
+.cv-doc.layout-twocol .cv-cols{gap:0 1.7em}
+@media print{#printArea .cv-doc{font-size:16px;width:210mm;min-height:296mm;aspect-ratio:auto}}
