@@ -14,14 +14,18 @@ export default async function handler(req, res) {
   const full = `${SYSTEM}\n\nTask: ${task}\n\n${prompt}`;
   try {
     if (process.env.GEMINI_API_KEY) {
-      const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-        body: JSON.stringify({ contents: [{ parts: [{ text: full }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 900 } }),
-      });
-      if (!r.ok) return res.status(502).json({ error: "ai_upstream_error" });
+      const models = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"].filter(Boolean);
+      let r = null;
+      for (const model of models) {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ parts: [{ text: full }] }],
+            generationConfig: { temperature: 0.6, maxOutputTokens: 900 } }),
+        });
+        if (r.ok) break;
+      }
+      if (!r || !r.ok) return res.status(502).json({ error: "ai_upstream_error" });
       const data = await r.json();
       const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
       if (!text) return res.status(502).json({ error: "ai_empty_response" });
