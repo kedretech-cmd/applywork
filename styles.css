@@ -222,3 +222,13 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
  .nav-toggle{padding:5px 9px}
  .hero-ctas .btn{flex-basis:100%}
 }
+
+/* --- print fidelity: PDF must match preview (2026-12-14) --- */
+.cv-doc,.cv-doc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media(max-width:860px){.builder-toolbar{position:static}}
+@media print{
+ html,body{margin:0;padding:0;background:#fff}
+ #printArea .cv-doc{width:210mm;min-height:296mm;font-size:12pt}
+ #printArea .cv-doc.layout-sidebar .cv-inner{min-height:296mm}
+ #printArea .cv-side,#printArea .cv-top{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
