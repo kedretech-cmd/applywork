@@ -10,7 +10,7 @@ waitlist. No prices are displayed publicly by default.
 |---|---|
 | `index.html` | App shell, SEO/OG meta, header/footer |
 | `styles.css` | Brand design system (navy `#142B4A`, blue `#2563EB`, teal `#14B8A6`), responsive + print (A4 PDF) styles |
-| `app.js` | Vanilla-JS SPA: homepage, 12 templates with live previews, full CV builder (autosave, undo/redo, design controls, section order, photo), PDF print export, real DOCX (OOXML) export, AI tools (generator, improver, ATS checker, job matcher), cover letter generator, local accounts + dashboard, local admin, pricing + waitlist, privacy/terms/support |
+| `app.js` | Vanilla-JS SPA: homepage, 45 templates with live previews, full CV builder (autosave, undo/redo, design controls, section order, photo), PDF print export, real DOCX (OOXML) export, AI tools (generator, improver, ATS checker, job matcher), cover letter generator, local accounts + dashboard, local admin, pricing + waitlist, privacy/terms/support |
 | `api/ai.js` | Vercel serverless AI proxy (see below) |
 | `examples/*.html` | 12 static SEO CV-example pages (generated) |
 | `advice/*.html` | 6 static SEO career-advice articles (generated) |

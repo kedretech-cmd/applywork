@@ -20,7 +20,40 @@ const TEMPLATES=[
  {id:"firststep",name:"First Step",cat:"Entry-Level",level:"Entry-Level",ats:true,layout:"classic",accent:"#2563EB",font:"Inter",desc:"Friendly, skills-led start for first jobs."},
  {id:"duo",name:"Duo Columns",cat:"Modern",level:"Experienced",ats:false,layout:"twocol",accent:"#be185d",font:"Inter",desc:"Two-column balance of experience and skills."},
  {id:"heritage",name:"Heritage Classic",cat:"Professional",level:"Senior",ats:true,layout:"centered",accent:"#92400e",font:"Georgia",desc:"Traditional centred heading, timeless feel."},
- {id:"signal",name:"Signal Tech",cat:"ATS-Friendly",level:"Any",ats:true,layout:"sidebar",accent:"#0f172a",font:"Inter",desc:"Dark sidebar built for technical skill lists."}
+ {id:"signal",name:"Signal Tech",cat:"ATS-Friendly",level:"Any",ats:true,layout:"sidebar",accent:"#0f172a",font:"Inter",desc:"Dark sidebar built for technical skill lists."},
+ {id:"sahara",name:"Sahara Elegant",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#8a5a44",font:"'Playfair Display',Georgia",photo:true,desc:"Warm beige elegance, serif name, pill headings and skill bars."},
+ {id:"citrus",name:"Citrus Portfolio",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Bright orange boxed sections for portfolio-led profiles."},
+ {id:"mono",name:"Mono Bold",cat:"Creative",level:"Experienced",ats:false,layout:"classic",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Black-and-white editorial boldness with red accents."},
+ {id:"emerald",name:"Emerald Timeline",cat:"Modern",level:"Experienced",ats:false,layout:"sidebar",accent:"#16a34a",font:"Poppins,Inter",photo:true,desc:"Green timeline panel with a diamond photo frame."},
+ {id:"azure",name:"Azure Wave",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#0369a1",font:"Poppins,Inter",photo:true,desc:"Blue wave header, round photo and pill section titles."},
+ {id:"burgundy",name:"Burgundy Serif",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#881337",font:"Georgia",photo:true,desc:"Deep burgundy sidebar with classic serif headings."},
+ {id:"amber",name:"Amber Graphite",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar, amber timeline dots and skill bars."},
+ {id:"noir",name:"Noir Diagonal",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Black diagonal design with orange skill bars."},
+ {id:"violet",name:"Violet Fresher",cat:"Graduate",level:"Entry-Level",ats:false,layout:"sidebar",accent:"#581c87",font:"Poppins,Inter",photo:true,desc:"Purple page with a rounded white sidebar, great for freshers."},
+ {id:"cyanedge",name:"Cyan Edge",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#0891b2",font:"Inter",photo:true,desc:"Cyan and charcoal sidebar with sharp diagonal edges."},
+ {id:"midnightgold",name:"Midnight Gold",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Poppins,Inter",photo:true,desc:"Midnight navy sidebar, gold pill headings and skill bars."},
+ {id:"ivorynavy",name:"Ivory Navy",cat:"Professional",level:"Any",ats:true,layout:"sidebar",accent:"#1e3a5f",font:"Georgia",photo:true,desc:"Light ivory sidebar, navy serif name and clean timeline."},
+ {id:"tealgeo",name:"Teal Geometry",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#0d9488",font:"Poppins,Inter",photo:true,desc:"Teal geometric bands with slanted pill headings."},
+ {id:"navywave",name:"Navy Wave",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#142B4A",font:"Inter",photo:true,desc:"Deep navy panels with white heading bars."},
+ {id:"onyxgold",name:"Onyx Gold",cat:"Executive",level:"Senior",ats:false,layout:"sidebar",accent:"#b45309",font:"Inter",photo:true,desc:"Onyx sidebar with a gold curve and elegant gold headings."},
+ {id:"stonearch",name:"Stone Arch",cat:"Minimalist",level:"Experienced",ats:false,layout:"sidebar",accent:"#57534e",font:"Poppins,Inter",photo:true,desc:"Stone-grey arch sidebar and circle timeline."},
+ {id:"slashmin",name:"Slash Minimal",cat:"Minimalist",level:"Experienced",ats:true,layout:"classic",accent:"#eab308",font:"Inter",photo:true,desc:"Clean white minimalism with a yellow slash accent."},
+ {id:"elegantslash",name:"Elegant Slash",cat:"Modern",level:"Any",ats:false,layout:"twocol",accent:"#eab308",font:"Inter",photo:true,desc:"Elegant light layout, yellow diagonal and dot skills."},
+ {id:"hexred",name:"Hexagon Red",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Bold red and black design with hexagon photo frame."},
+ {id:"campusnavy",name:"Campus Navy",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#1e40af",font:"Inter",photo:true,desc:"Navy sidebar, icon-style headings and skill sliders."},
+ {id:"slateteal",name:"Slate Teal",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#3d7a8c",font:"Poppins,Inter",photo:true,desc:"Slate-teal sidebar with ribbon headings and segmented skills."},
+ {id:"forestblush",name:"Forest Blush",cat:"Creative",level:"Any",ats:false,layout:"twocol",accent:"#134e4a",font:"Poppins,Inter",photo:true,desc:"Forest green and blush blocks with a round photo."},
+ {id:"amberoutline",name:"Amber Outline",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar with amber outline pill headings."},
+ {id:"navyoval",name:"Navy Oval",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#172554",font:"Georgia",photo:true,desc:"Navy oval header, serif name and timeline body."},
+ {id:"sageforest",name:"Sage Forest",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#365314",font:"Poppins,Inter",photo:true,desc:"Sage and dark forest green with pill labels."},
+ {id:"navyarch",name:"Navy Arch",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#1e3a5f",font:"Poppins,Inter",photo:true,desc:"Arched navy sidebar and outlined section headings."},
+ {id:"cocoabanner",name:"Cocoa Banner",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#9a6b4f",font:"Poppins,Inter",photo:true,desc:"Cocoa banner header, charcoal sidebar and star skills."},
+ {id:"mayaminimal",name:"Maya Minimal",cat:"Minimalist",level:"Any",ats:true,layout:"classic",accent:"#a18072",font:"Inter",desc:"Letterspaced minimal elegance with a fine rule."},
+ {id:"slateoval",name:"Slate Oval",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#374151",font:"Inter",photo:true,desc:"Slate header, oval photo and light grey sidebar."},
+ {id:"ribbongrey",name:"Ribbon Grey",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#4b5563",font:"Poppins,Inter",photo:true,desc:"Grey arch sidebar with ribbon section headings."},
+ {id:"graphiteheader",name:"Graphite Header",cat:"Professional",level:"Any",ats:true,layout:"sidebar",accent:"#3f3f46",font:"Inter",photo:true,desc:"Graphite header band with a light sidebar and timeline."},
+ {id:"yellowcurve",name:"Yellow Curve",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#eab308",font:"Poppins,Inter",photo:true,desc:"Black curved sidebar with yellow label headings."},
+ {id:"charcoalportrait",name:"Charcoal Portrait",cat:"Minimalist",level:"Experienced",ats:false,layout:"sidebar",accent:"#27272a",font:"Inter",photo:true,desc:"Charcoal sidebar, monochrome portrait and clean rules."}
 ];
 const CATS=["All","Professional","Modern","Minimalist","Creative","Executive","Academic","Graduate","Entry-Level","ATS-Friendly"];
 const EXTRA_SECTIONS=[["certifications","Certifications"],["awards","Awards"],["projects","Projects"],["volunteer","Volunteer Experience"],["publications","Publications"],["memberships","Professional Memberships"],["references","References"],["languages","Languages"],["hobbies","Hobbies & Interests"]];
@@ -97,7 +130,7 @@ function sectionHTML(cv,key){
  if(key==="education"&&cv.education.length)return`<section><h4 class="cv-h">Education</h4>${cv.education.map(e=>`<div class="cv-item"><div class="cv-item-head"><span>${esc([e.degree,e.field].filter(Boolean).join(", "))||"Qualification"}</span><span class="cv-dates">${esc(fmtDate(e.start))}${e.start||e.end?" – ":""}${esc(fmtDate(e.end))}</span></div><div class="cv-item-sub">${esc([e.institution,e.location].filter(Boolean).join(" · "))}</div>${e.details?`<p>${esc(e.details)}</p>`:""}</div>`).join("")}</section>`;
  if(key==="skills"){const all=[...cv.skills.technical,...cv.skills.soft];const lang=cv.skills.language;
    if(!all.length&&!lang.length)return"";
-   return`<section><h4 class="cv-h">Skills</h4>${all.length?`<div class="cv-tags">${all.map(s=>`<span>${esc(s)}</span>`).join("")}</div>`:""}${lang.length?`<p style="margin-top:5px"><strong>Languages:</strong> ${esc(lang.join(" · "))}</p>`:""}</section>`}
+   return`<section><h4 class="cv-h">Skills</h4>${all.length?`<div class="cv-tags">${all.map(s=>`<span>${esc(s)}<i class="cv-bar"></i></span>`).join("")}</div>`:""}${lang.length?`<p style="margin-top:5px"><strong>Languages:</strong> ${esc(lang.join(" · "))}</p>`:""}</section>`}
  const items=(cv.extras&&cv.extras[key])||[];
  if(items.length)return`<section><h4 class="cv-h">${esc(SECTION_LABELS[key]||key)}</h4>${items.map(i=>`<div class="cv-item"><strong>${esc(i.title)}</strong>${i.detail?`<p>${esc(i.detail)}</p>`:""}</div>`).join("")}</section>`;
  return""}
@@ -106,7 +139,8 @@ function renderCV(cv,opts){
  const layout=d.layout||t.layout,accent=d.accent||t.accent,font=d.font||t.font;
  const style=`--cv-accent:${accent};font-family:${font},Inter,system-ui,sans-serif;--cv-fs:${opts.fontSize||13};line-height:${d.spacing||1.45}`;
  const contact=[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
- const photo=(d.showPhoto!==false&&p.photo)?`<img class="cv-photo" src="${p.photo}" alt="">`:"";
+ const initials=(p.fullName||"Your Name").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+ const photo=d.showPhoto===false?"":(p.photo?`<img class="cv-photo" src="${p.photo}" alt="">`:(t.photo?`<div class="cv-photo cv-initials" aria-hidden="true">${esc(initials)}</div>`:""));
  const head=`<div class="cv-head">${photo}<div class="cv-name">${esc(p.fullName)||"Your Name"}</div><div class="cv-title">${esc(p.title)||"Professional Title"}</div><div class="cv-contact">${contact}</div></div>`;
  const order=cv.order&&cv.order.length?cv.order:["summary","experience","education","skills"];
  const body=order.map(k=>sectionHTML(cv,k)).join("");
@@ -114,11 +148,11 @@ function renderCV(cv,opts){
  if(layout==="sidebar"){
    const sideKeys=["skills",...order.filter(k=>["languages","certifications","memberships","hobbies"].includes(k))];
    const mainKeys=order.filter(k=>!sideKeys.includes(k));
-   return`<div class="cv-doc layout-sidebar" style="${style}"><div class="cv-inner"><aside class="cv-side">${head}${[...new Set(sideKeys)].map(k=>sectionHTML(cv,k)).join("")}</aside><div class="cv-maincol">${mainKeys.map(k=>sectionHTML(cv,k)).join("")}</div></div></div>`}
- if(layout==="topbar")return`<div class="cv-doc layout-topbar" style="${style}"><div class="cv-top">${head}</div><div class="cv-inner" style="${pad}">${body}</div></div>`;
+   return`<div class="cv-doc layout-sidebar tpl-${t.id}" style="${style}"><div class="cv-inner"><aside class="cv-side">${head}${[...new Set(sideKeys)].map(k=>sectionHTML(cv,k)).join("")}</aside><div class="cv-maincol">${mainKeys.map(k=>sectionHTML(cv,k)).join("")}</div></div></div>`}
+ if(layout==="topbar")return`<div class="cv-doc layout-topbar tpl-${t.id}" style="${style}"><div class="cv-top">${head}</div><div class="cv-inner" style="${pad}">${body}</div></div>`;
  if(layout==="twocol"){const half=Math.ceil(order.length/2);
-   return`<div class="cv-doc layout-twocol" style="${style}"><div class="cv-inner" style="${pad}">${head}<div class="cv-cols"><div>${order.slice(0,half).map(k=>sectionHTML(cv,k)).join("")}</div><div>${order.slice(half).map(k=>sectionHTML(cv,k)).join("")}</div></div></div></div>`}
- return`<div class="cv-doc layout-${layout}" style="${style}"><div class="cv-inner" style="${pad}">${head}${body}</div></div>`}
+   return`<div class="cv-doc layout-twocol tpl-${t.id}" style="${style}"><div class="cv-inner" style="${pad}">${head}<div class="cv-cols"><div>${order.slice(0,half).map(k=>sectionHTML(cv,k)).join("")}</div><div>${order.slice(half).map(k=>sectionHTML(cv,k)).join("")}</div></div></div></div>`}
+ return`<div class="cv-doc layout-${layout} tpl-${t.id}" style="${style}"><div class="cv-inner" style="${pad}">${head}${body}</div></div>`}
 function cvPlainText(cv){const p=cv.personal;let out=[p.fullName,p.title,[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).join(" | "),"","PROFESSIONAL SUMMARY",cv.summary,"","WORK EXPERIENCE"];
  cv.experience.forEach(e=>{out.push(`${e.title} — ${e.company} (${e.start} - ${e.current?"Present":e.end})`,e.responsibilities,e.achievements,"")});
  out.push("EDUCATION");cv.education.forEach(e=>out.push(`${e.degree} ${e.field}, ${e.institution} (${e.start} - ${e.end})`,e.details||""));
@@ -969,7 +1003,7 @@ const TITLES={home:"Applywork — Free CV Maker & AI Resume Builder",templates:"
  pricing:"Pricing — Applywork",builder:"CV Builder — Applywork",dashboard:"My Dashboard — Applywork",
  admin:"Admin — Applywork",privacy:"Privacy Policy — Applywork",terms:"Terms & Conditions — Applywork",
  support:"Contact & Support — Applywork"};
-function currentRoute(){const h=(location.hash||"#home").replace("#","").split("?")[0];return ROUTES[h]?h:"home"}
+function currentRoute(){let h=(location.hash||"#home").replace("#","").split("?")[0];if(h==="build")h="builder";return ROUTES[h]?h:"home"}
 function route(){const r=currentRoute();
  $("#app").innerHTML=ROUTES[r]();document.title=TITLES[r];
  $$(".main-nav a").forEach(a=>a.classList.toggle("active",a.dataset.route===r));
