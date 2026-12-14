@@ -892,9 +892,18 @@ const AW={
  removeTag(kind,i){B.skills[kind].splice(i,1);markSaved();rerenderBuilder()},
  addSkill(s){if(!B.skills.technical.includes(s))B.skills.technical.push(s);markSaved();rerenderBuilder()},
  uploadPhoto(input){const file=input.files&&input.files[0];if(!file)return;
-  if(file.size>1500000){toast("Photo is large — please choose an image under 1.5 MB.");return}
-  const reader=new FileReader();reader.onload=()=>{B.personal.photo=reader.result;markSaved();rerenderBuilder();toast("Photo added.")};
-  reader.readAsDataURL(file)},
+  if(!file.type.startsWith("image/")){toast("Please choose an image file.");return}
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);
+   const max=600,scale=Math.min(1,max/Math.max(img.width,img.height));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+   canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+   B.personal.photo=canvas.toDataURL("image/jpeg",0.85);
+   if(B.design)B.design.showPhoto=true;
+   markSaved();rerenderBuilder();toast("Photo added — see it in Preview.")};
+  img.onerror=()=>{URL.revokeObjectURL(url);toast("That image could not be read — try another photo.")};
+  img.src=url},
  removePhoto(){B.personal.photo="";markSaved();rerenderBuilder()},
  async aiSummary(){toast("Writing your summary…");
   B.summary=await aiAssist("summary",
