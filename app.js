@@ -849,7 +849,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <div class="row2"><div class="field"><label>CBE account</label><input id="payCbe" value="${esc(d.cbe)}"></div>
     <div class="field"><label>CBE name</label><input id="payCbeName" value="${esc(d.cbeName)}"></div></div>
    <div class="field"><label>Binance USDT address</label><input id="payUsdtAddr" value="${esc(d.usdt)}"></div>
-   <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id",""))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
+   <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com"))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
    <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
    <h3 style="margin-top:26px">Generate customer unlock code</h3>
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
@@ -999,7 +999,7 @@ const AW={
    grammar:"Fix grammar and punctuation in this CV text, one point per line"};
   const out=await aiAssist(action,`${prompts[action]}:\n${text}`,()=>localAI[action](text));
   setPath(B,path,out);markSaved();rerenderBuilder();toast("Done — review the result before applying.")},
- googleSignIn(){const cid=store.get("aw_google_client_id","");
+ googleSignIn(){const cid=store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com");
   if(!cid){toast("Google sign-in setup: admin must add the Google Client ID in Admin → Payment & Google settings.");return}
   const start=()=>{google.accounts.id.initialize({client_id:cid,callback:resp=>{
     try{const payload=JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
