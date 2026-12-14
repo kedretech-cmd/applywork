@@ -31,7 +31,7 @@ function awListenChat(chatId){awChat.chatId=chatId;const fs=awChat.fs,db=awChat.
  if(awChat.unsub)awChat.unsub();
  const q=fs.query(fs.collection(db,"chats",chatId,"messages"),fs.orderBy("when","asc"));
  awChat.unsub=fs.onSnapshot(q,snap=>{const box=document.querySelector("#chatMsgs");if(!box)return;
-  box.innerHTML=snap.empty?`<p class="muted">ሰላም ${esc((session()&&session().name)||"")}! እንዴት ልርዳዎት? / Hello! How can we help?</p>`:
+  box.innerHTML=snap.empty?`<p class="muted">ሰላም ${esc((session()&&session().name)||"")}! ምን ልርዳዎት? / Hello! How can we help?</p>`:
    snap.docs.map(d=>{const m=d.data();const mine=awChat.admin?m.from==="admin":m.from==="user";
     return `<div style="align-self:${mine?"flex-end":"flex-start"};background:${mine?"#2563EB":"#fff"};color:${mine?"#fff":"#142B4A"};border:1px solid var(--line);padding:9px 13px;border-radius:14px;max-width:82%">${esc(m.text)}</div>`}).join("");
   box.scrollTop=box.scrollHeight})}
