@@ -988,7 +988,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   const list=store.get("aw_newsletter",[]);if(!list.includes(email))list.push(email);
   store.set("aw_newsletter",list);e.target.reset();
   $("#newsletterMsg").textContent="Subscribed — career tips coming your way."});
- if(!store.get("aw_cookie",null))$("#cookieBar").hidden=false;
- $("#cookieAccept").addEventListener("click",()=>{store.set("aw_cookie","accepted");$("#cookieBar").hidden=true});
- $("#cookieDecline").addEventListener("click",()=>{store.set("aw_cookie","declined");$("#cookieBar").hidden=true});
+ const cookieBar=$("#cookieBar");
+ if(!store.get("aw_cookie",null))cookieBar.hidden=false;
+ const cookieChoice=v=>{store.set("aw_cookie",v);cookieBar.hidden=true;cookieBar.style.display="none"};
+ $("#cookieAccept").addEventListener("click",()=>cookieChoice("accepted"));
+ $("#cookieDecline").addEventListener("click",()=>cookieChoice("declined"));
  route()});
