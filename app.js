@@ -314,6 +314,31 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
  if(photoPart)files.push({name:photoPart.name,data:photoPart.data});
  return zipStore(files)}
 
+
+/* ---------- Premium manual payment (Telebirr / CBE / Binance USDT) ---------- */
+const payDetails=()=>store.get("aw_paydetails",{priceEtb:"",priceUsdt:"",telebirr:"",telebirrName:"",cbe:"",cbeName:"",usdt:"",usdtNetwork:"TRC20"});
+const isPremiumTpl=cv=>!!tplOf(cv).premium;
+const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
+async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
+ return ("AW-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
+function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return true;
+ const s=session();
+ if(!s){toast("Premium template — please sign in first, then pay to download.");authModal("in");return false}
+ const d=payDetails();
+ const priceLine=[d.priceEtb?d.priceEtb+" ብር":"",d.priceUsdt?d.priceUsdt+" USDT":""].filter(Boolean).join(" / ")||"ዋጋውን በTelegram ይጠይቁ";
+ openModal(`${modalHead("★ Premium template")}
+ <p><strong>${esc(tplOf(B).name)}</strong> Premium template ነው። CVዎን እንደፈለጉ መቀየር ይችላሉ — download ለማድረግ ክፍያ ይፈጽሙ።</p>
+ <p style="font-size:1.15rem"><strong>ዋጋ: ${esc(priceLine)}</strong></p>
+ <div class="card" style="margin:12px 0"><h3>1 · Telebirr</h3><p>${d.telebirr?esc(d.telebirr)+(d.telebirrName?" · "+esc(d.telebirrName):""):"ቁጥሩን በTelegram ይጠይቁ @kedres"}</p></div>
+ <div class="card" style="margin:12px 0"><h3>2 · CBE (Commercial Bank of Ethiopia)</h3><p>${d.cbe?esc(d.cbe)+(d.cbeName?" · "+esc(d.cbeName):""):"ሂሳብ ቁጥሩን በTelegram ይጠይቁ @kedres"}</p></div>
+ <div class="card" style="margin:12px 0"><h3>3 · Binance USDT (${esc(d.usdtNetwork||"TRC20")})</h3><p style="word-break:break-all">${d.usdt?esc(d.usdt):"USDT address በTelegram ይጠይቁ @kedres"}</p></div>
+ <p><strong>ከከፈሉ በኋላ</strong> screenshot ወይም transaction ID ወደ <a href="https://t.me/kedres" target="_blank" rel="noopener">Telegram @kedres</a> ወይም <a href="https://wa.me/251908195656" target="_blank" rel="noopener">WhatsApp</a> ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
+ <div class="field"><label>Unlock code</label><input id="unlockCode" placeholder="AW-XXXX-XXXX-XXXX" autocomplete="off"></div>
+ <p class="form-msg" id="unlockMsg" role="alert"></p>
+ <button class="btn btn-primary" style="width:100%" onclick="AW.redeemUnlock()">Unlock Premium Download</button>
+ <p class="muted" style="margin-top:10px">Account: ${esc(s.email)} · Codeው ለዚህ email ብቻ ይሠራል።</p>`,true);
+ return false}
+
 /* ---------- modal & auth ---------- */
 let lastFocus=null;
 function openModal(html,wide){lastFocus=document.activeElement;
@@ -337,7 +362,7 @@ function authModal(mode){mode=mode||"in";const s=session();
   <p class="form-msg" id="authMsg" role="alert"></p>
   <button class="btn btn-primary" style="width:100%" type="submit">${mode==="up"?"Create Free Account":"Sign In"}</button>
  </form>
- <button class="btn btn-ghost" style="width:100%;margin-top:10px" disabled title="Google sign-in launches with cloud accounts">Continue with Google — Coming soon</button>
+ <button class="btn btn-ghost" style="width:100%;margin-top:10px" onclick="AW.googleSignIn()">Continue with Google</button><div id="googleBtn" style="margin-top:10px;display:flex;justify-content:center"></div>
  <p class="muted" style="margin-top:14px">${mode==="up"?`Already have an account? <a href="#" onclick="AW.authModal('in');return false">Sign in</a>`:`New to Applywork? <a href="#" onclick="AW.authModal('up');return false">Create a free account</a> · <a href="#" onclick="AW.forgot();return false">Forgot password?</a>`}</p>
  <p class="muted" style="font-size:.88rem">Accounts currently live in this browser only, until cloud accounts launch. Your password is stored as a SHA-256 hash, never in plain text.</p>`);
  $("#authForm").addEventListener("submit",async e=>{e.preventDefault();
@@ -813,6 +838,23 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
     <button class="btn btn-danger btn-sm" onclick="AW.clearDemoData()">Clear demo data</button>
     <button class="btn btn-ghost btn-sm" onclick="AW.lockAdmin()">Lock admin</button></div></div>
   </div>
+  <div class="card" style="margin-top:26px"><h3>Premium payment & Google settings</h3>
+   <p class="muted">Premium templates (★) need payment before download. Customers pay manually, send screenshot/transaction ID to Telegram @kedres or WhatsApp, you verify, then generate their unlock code below and send it to them.</p>
+   ${(()=>{const d=payDetails();return `<div class="row3">
+    <div class="field"><label>Price (ብር)</label><input id="payEtb" value="${esc(d.priceEtb)}" placeholder="499"></div>
+    <div class="field"><label>Price (USDT)</label><input id="payUsdt" value="${esc(d.priceUsdt)}" placeholder="5"></div>
+    <div class="field"><label>USDT network</label><input id="payUsdtNet" value="${esc(d.usdtNetwork)}" placeholder="TRC20"></div></div>
+   <div class="row2"><div class="field"><label>Telebirr number</label><input id="payTelebirr" value="${esc(d.telebirr)}"></div>
+    <div class="field"><label>Telebirr name</label><input id="payTelebirrName" value="${esc(d.telebirrName)}"></div></div>
+   <div class="row2"><div class="field"><label>CBE account</label><input id="payCbe" value="${esc(d.cbe)}"></div>
+    <div class="field"><label>CBE name</label><input id="payCbeName" value="${esc(d.cbeName)}"></div></div>
+   <div class="field"><label>Binance USDT address</label><input id="payUsdtAddr" value="${esc(d.usdt)}"></div>
+   <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id",""))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
+   <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
+   <h3 style="margin-top:26px">Generate customer unlock code</h3>
+   <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
+   <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
+   <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button></div>
   <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
    ${wait.length?`<p>${wait.map(esc).join("<br>")}</p>`:'<p class="muted">No sign-ups yet.</p>'}</div>
   <div class="card" style="margin-top:18px"><h3>Newsletter subscribers (${news.length})</h3>
@@ -957,9 +999,36 @@ const AW={
    grammar:"Fix grammar and punctuation in this CV text, one point per line"};
   const out=await aiAssist(action,`${prompts[action]}:\n${text}`,()=>localAI[action](text));
   setPath(B,path,out);markSaved();rerenderBuilder();toast("Done — review the result before applying.")},
- downloadPDF(){ensureCV();$("#printArea").innerHTML=renderCV(B,{fontSize:B.design.fontSize});
+ googleSignIn(){const cid=store.get("aw_google_client_id","");
+  if(!cid){toast("Google sign-in setup: admin must add the Google Client ID in Admin → Payment & Google settings.");return}
+  const start=()=>{google.accounts.id.initialize({client_id:cid,callback:resp=>{
+    try{const payload=JSON.parse(atob(resp.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+     const email=(payload.email||"").toLowerCase(),name=payload.name||email;
+     if(!email)throw 0;
+     const users=store.get("aw_users",[]);
+     if(!users.some(u=>u.email===email)){users.push({name,email,hash:"google",created:Date.now()});store.set("aw_users",users)}
+     store.set("aw_session",{name,email});closeModal();updateAuthBtn();toast("Welcome, "+name.split(" ")[0]+"!");route();
+    }catch(e){toast("Google sign-in failed — try email sign-in.")}}});
+   const el=$("#googleBtn");if(el)google.accounts.id.renderButton(el,{theme:"outline",size:"large",width:300});
+   google.accounts.id.prompt()};
+  if(window.google&&google.accounts)start();
+  else{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
+   sc.onerror=()=>toast("Google sign-in could not load — check connection.");document.head.appendChild(sc)}},
+ async redeemUnlock(){const s=session();if(!s)return;
+  const code=($("#unlockCode").value||"").trim().toUpperCase();
+  const expected=await unlockCodeFor(s.email);
+  if(code===expected){store.set("aw_premium_"+s.email,true);closeModal();toast("Premium unlocked! አሁን download ማድረግ ይችላሉ።");rerenderBuilder()}
+  else{$("#unlockMsg").textContent="Codeው ትክክል አይደለም። ክፍያዎ ከተረጋገጠ በኋላ admin የሚሰጥዎትን code ያስገቡ።"}},
+ savePayDetails(){store.set("aw_paydetails",{priceEtb:$("#payEtb").value,priceUsdt:$("#payUsdt").value,
+  telebirr:$("#payTelebirr").value,telebirrName:$("#payTelebirrName").value,cbe:$("#payCbe").value,cbeName:$("#payCbeName").value,
+  usdt:$("#payUsdtAddr").value,usdtNetwork:$("#payUsdtNet").value});
+  store.set("aw_google_client_id",$("#googleClientId").value.trim());toast("Payment details saved.")},
+ async genUnlockCode(){const email=($("#unlockEmail").value||"").trim();
+  if(!email){toast("Customer email ያስገቡ።");return}
+  $("#unlockOut").textContent=await unlockCodeFor(email)},
+ downloadPDF(){if(!premiumGate())return;ensureCV();$("#printArea").innerHTML=renderCV(B,{fontSize:B.design.fontSize});
   toast("Choose “Save as PDF” in the print dialog for a print-ready A4 file.");setTimeout(()=>window.print(),350)},
- downloadDOCX(){ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
+ downloadDOCX(){if(!premiumGate())return;ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=(B.personal.fullName||B.name||"Applywork-CV").replace(/[^\w -]+/g,"").trim().replace(/\s+/g,"-")+"-CV.docx";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Word document downloaded.")},
  /* AI tools */
