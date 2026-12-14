@@ -316,7 +316,7 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
 
 
 /* ---------- Premium manual payment (Telebirr / CBE / Binance USDT) ---------- */
-const payDetails=()=>store.get("aw_paydetails",{priceEtb:"",priceUsdt:"",telebirr:"",telebirrName:"",cbe:"",cbeName:"",usdt:"",usdtNetwork:"TRC20"});
+const payDetails=()=>store.get("aw_paydetails",{priceEtb:"200",priceUsdt:"2",telebirr:"",telebirrName:"",cbe:"",cbeName:"",usdt:"",usdtNetwork:"TRC20"});
 const isPremiumTpl=cv=>!!tplOf(cv).premium;
 const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
 async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
