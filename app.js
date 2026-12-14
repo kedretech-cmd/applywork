@@ -1,0 +1,994 @@
+"use strict";
+/* Applywork — original vanilla-JS SPA. Data lives in localStorage until cloud backend keys are connected (see README). */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast("Storage is full — try removing the profile photo.")}},del(k){localStorage.removeItem(k)}};
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;$("#toastRoot").appendChild(t);setTimeout(()=>t.remove(),3600)}
+async function sha256(text){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+
+const TEMPLATES=[
+ {id:"atlas",name:"Atlas Professional",cat:"Professional",level:"Experienced",ats:true,layout:"topbar",accent:"#142B4A",font:"Inter",desc:"Confident navy header for corporate roles."},
+ {id:"clarity",name:"Clarity ATS",cat:"ATS-Friendly",level:"Any",ats:true,layout:"classic",accent:"#2563EB",font:"Inter",desc:"Single-column, parser-safe structure with clear headings."},
+ {id:"nordic",name:"Nordic Minimal",cat:"Minimalist",level:"Any",ats:true,layout:"classic",accent:"#0f766e",font:"Manrope",desc:"Calm whitespace and quiet typography."},
+ {id:"vertex",name:"Vertex Modern",cat:"Modern",level:"Experienced",ats:true,layout:"sidebar",accent:"#1e40af",font:"Inter",desc:"Bold sidebar for skills-forward profiles."},
+ {id:"studio",name:"Studio Creative",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#7c3aed",font:"Manrope",desc:"Expressive colour for design and media roles."},
+ {id:"summit",name:"Summit Executive",cat:"Executive",level:"Senior",ats:true,layout:"centered",accent:"#142B4A",font:"Georgia",desc:"Serif gravitas for leadership positions."},
+ {id:"scholar",name:"Scholar Academic",cat:"Academic",level:"Experienced",ats:true,layout:"classic",accent:"#334155",font:"Georgia",desc:"Room for publications, teaching and research."},
+ {id:"launch",name:"Launch Graduate",cat:"Graduate",level:"Entry-Level",ats:true,layout:"topbar",accent:"#0d9488",font:"Manrope",desc:"Education-first layout for new graduates."},
+ {id:"firststep",name:"First Step",cat:"Entry-Level",level:"Entry-Level",ats:true,layout:"classic",accent:"#2563EB",font:"Inter",desc:"Friendly, skills-led start for first jobs."},
+ {id:"duo",name:"Duo Columns",cat:"Modern",level:"Experienced",ats:false,layout:"twocol",accent:"#be185d",font:"Inter",desc:"Two-column balance of experience and skills."},
+ {id:"heritage",name:"Heritage Classic",cat:"Professional",level:"Senior",ats:true,layout:"centered",accent:"#92400e",font:"Georgia",desc:"Traditional centred heading, timeless feel."},
+ {id:"signal",name:"Signal Tech",cat:"ATS-Friendly",level:"Any",ats:true,layout:"sidebar",accent:"#0f172a",font:"Inter",desc:"Dark sidebar built for technical skill lists."}
+];
+const CATS=["All","Professional","Modern","Minimalist","Creative","Executive","Academic","Graduate","Entry-Level","ATS-Friendly"];
+const EXTRA_SECTIONS=[["certifications","Certifications"],["awards","Awards"],["projects","Projects"],["volunteer","Volunteer Experience"],["publications","Publications"],["memberships","Professional Memberships"],["references","References"],["languages","Languages"],["hobbies","Hobbies & Interests"]];
+const SECTION_LABELS={summary:"Professional Summary",experience:"Work Experience",education:"Education",skills:"Skills",certifications:"Certifications",awards:"Awards",projects:"Projects",volunteer:"Volunteer Experience",publications:"Publications",memberships:"Professional Memberships",references:"References",languages:"Languages",hobbies:"Hobbies & Interests"};
+
+function blankCV(templateId){return{id:uid(),name:"Untitled CV",updated:Date.now(),template:templateId||"clarity",
+ personal:{fullName:"",title:"",email:"",phone:"",location:"",website:"",linkedin:"",photo:""},
+ summary:"",experience:[],education:[],skills:{technical:[],soft:[],language:[]},
+ extras:Object.fromEntries(EXTRA_SECTIONS.map(([k])=>[k,[]])),
+ design:{accent:"",font:"",fontSize:13,spacing:1.45,margin:8,layout:"",showPhoto:true},
+ order:["summary","experience","education","skills"]}}
+function sampleCV(){const c=blankCV("vertex");c.name="Sample CV — Amina Yusuf";
+ c.personal={fullName:"Amina Yusuf",title:"Marketing Manager",email:"amina.yusuf@example.com",phone:"",location:"Addis Ababa, Ethiopia",website:"",linkedin:"linkedin.com/in/aminayusuf",photo:""};
+ c.summary="Marketing manager with 6 years of experience planning digital campaigns for retail and technology brands. Known for turning audience insight into measurable growth, leading small creative teams, and reporting results clearly to senior stakeholders.";
+ c.experience=[{id:uid(),title:"Marketing Manager",company:"Bright Retail Group",location:"Addis Ababa",start:"2021-03",end:"",current:true,responsibilities:"Lead a team of four across social media, email and paid campaigns.\nPlan quarterly campaign calendars aligned with sales targets.",achievements:"Grew qualified leads by [X]% year on year.\nReduced cost per acquisition by [X]% through audience testing."},
+ {id:uid(),title:"Digital Marketing Specialist",company:"Nova Media",location:"Addis Ababa",start:"2018-06",end:"2021-02",current:false,responsibilities:"Managed social channels and monthly content production for client accounts.",achievements:"Launched a content series that doubled average post engagement."}];
+ c.education=[{id:uid(),institution:"Addis Ababa University",degree:"BA",field:"Marketing Management",location:"Addis Ababa",start:"2014",end:"2018",details:"Graduated with distinction."}];
+ c.skills={technical:["SEO","Google Analytics","Meta Ads","Email Marketing","Content Strategy"],soft:["Team Leadership","Communication","Budget Planning"],language:["Amharic (Native)","English (Fluent)"]};
+ c.extras.certifications=[{id:uid(),title:"Google Digital Marketing Certificate",detail:"Google, 2022"}];
+ c.order=["summary","experience","education","skills","certifications"];return c}
+
+const SKILL_MAP={
+ developer:["JavaScript","HTML & CSS","Git","REST APIs","SQL","Testing","Problem Solving","Agile"],
+ engineer:["Project Planning","AutoCAD","Site Supervision","Safety Compliance","Report Writing","Problem Solving"],
+ teacher:["Lesson Planning","Classroom Management","Assessment","Curriculum Design","Communication","Mentoring"],
+ nurse:["Patient Care","Vital Signs","Medication Administration","Infection Control","Record Keeping","Empathy"],
+ accountant:["Bookkeeping","Financial Reporting","Excel","Tax Compliance","Reconciliation","Attention to Detail"],
+ marketing:["SEO","Social Media","Content Strategy","Google Analytics","Email Marketing","Copywriting"],
+ designer:["Figma","Adobe Photoshop","Illustrator","Typography","Brand Identity","Prototyping"],
+ manager:["Team Leadership","Budgeting","Stakeholder Management","Planning","Reporting","Negotiation"],
+ sales:["Prospecting","Negotiation","CRM","Customer Relations","Presentation","Target Achievement"],
+ admin:["Microsoft Office","Scheduling","Data Entry","Filing Systems","Communication","Organisation"],
+ customer:["Communication","Problem Solving","CRM Software","Patience","Product Knowledge"],
+ data:["Excel","SQL","Python","Data Visualisation","Statistics","Reporting"],
+ default:["Communication","Teamwork","Time Management","Microsoft Office","Problem Solving","Adaptability"]};
+function suggestedSkills(title){const t=(title||"").toLowerCase();for(const k in SKILL_MAP){if(k!=="default"&&t.includes(k))return SKILL_MAP[k]}if(/software|web|program|it\b/.test(t))return SKILL_MAP.developer;if(/civil|construction/.test(t))return SKILL_MAP.engineer;if(/graphic|ui|ux/.test(t))return SKILL_MAP.designer;return SKILL_MAP.default}
+
+const EXAMPLES=[
+ ["accountant","Accountant","clarity"],["software-developer","Software Developer","signal"],["teacher","Teacher","nordic"],
+ ["civil-engineer","Civil Engineer","atlas"],["nurse","Nurse","clarity"],["marketing-manager","Marketing Manager","vertex"],
+ ["administrative-assistant","Administrative Assistant","firststep"],["graphic-designer","Graphic Designer","studio"],
+ ["project-manager","Project Manager","atlas"],["customer-service","Customer Service","firststep"],
+ ["graduate","Graduate","launch"],["student","Student","launch"]];
+const ADVICE=[
+ ["how-to-write-a-cv","How to Write a CV That Gets Interviews","Structure, length and the sections recruiters actually read."],
+ ["ats-friendly-cv","How to Make Your CV ATS-Friendly","Formatting and keyword choices that help applicant tracking systems parse your CV."],
+ ["cv-summary-examples","Professional Summary Examples That Work","A simple formula plus examples for different career stages."],
+ ["cover-letter-guide","How to Write a Cover Letter","A clear four-paragraph structure you can adapt for any role."],
+ ["interview-preparation","Interview Preparation Checklist","Research, stories and questions to prepare before the day."],
+ ["graduate-job-search","A Graduate's Guide to the First Job Search","Where to look, how to tailor applications, and staying organised."]];
+
+/* ---------- accounts & documents (local until cloud backend is connected) ---------- */
+const session=()=>store.get("aw_session",null);
+const ownerKey=()=>{const s=session();return s?s.email:"guest"};
+const loadCVs=()=>store.get("aw_cvs_"+ownerKey(),[]);
+const saveCVs=list=>store.set("aw_cvs_"+ownerKey(),list);
+const loadLetters=()=>store.get("aw_letters_"+ownerKey(),[]);
+const saveLetters=list=>store.set("aw_letters_"+ownerKey(),list);
+const favs=()=>store.get("aw_favs_"+ownerKey(),[]);
+const hiddenTemplates=()=>store.get("aw_tpl_hidden",[]);
+const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id));
+let currentCVId=store.get("aw_current_"+ownerKey(),null);
+function currentCV(){const list=loadCVs();return list.find(c=>c.id===currentCVId)||list[0]||null}
+function persistCV(cv){cv.updated=Date.now();const list=loadCVs();const i=list.findIndex(c=>c.id===cv.id);if(i>=0)list[i]=cv;else list.unshift(cv);saveCVs(list);currentCVId=cv.id;store.set("aw_current_"+ownerKey(),cv.id)}
+
+/* ---------- CV rendering ---------- */
+function tplOf(cv){return TEMPLATES.find(t=>t.id===cv.template)||TEMPLATES[1]}
+function fmtDate(d){if(!d)return"";const m=/^(\d{4})-(\d{2})$/.exec(d);if(!m)return d;return["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]+" "+m[1]}
+function bullets(text){return String(text||"").split("\n").map(s=>s.trim()).filter(Boolean)}
+function sectionHTML(cv,key){
+ const p=cv.personal;
+ if(key==="summary")return cv.summary?`<section><h4 class="cv-h">Professional Summary</h4><p>${esc(cv.summary)}</p></section>`:"";
+ if(key==="experience"&&cv.experience.length)return`<section><h4 class="cv-h">Work Experience</h4>${cv.experience.map(e=>`<div class="cv-item"><div class="cv-item-head"><span>${esc(e.title)||"Job Title"}</span><span class="cv-dates">${esc(fmtDate(e.start))}${e.start||e.end||e.current?" – ":""}${e.current?"Present":esc(fmtDate(e.end))}</span></div><div class="cv-item-sub">${esc([e.company,e.location].filter(Boolean).join(" · "))}</div>${bullets(e.responsibilities).length?`<ul>${bullets(e.responsibilities).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}${bullets(e.achievements).length?`<ul>${bullets(e.achievements).map(b=>`<li>${esc(b)}</li>`).join("")}</ul>`:""}</div>`).join("")}</section>`;
+ if(key==="education"&&cv.education.length)return`<section><h4 class="cv-h">Education</h4>${cv.education.map(e=>`<div class="cv-item"><div class="cv-item-head"><span>${esc([e.degree,e.field].filter(Boolean).join(", "))||"Qualification"}</span><span class="cv-dates">${esc(fmtDate(e.start))}${e.start||e.end?" – ":""}${esc(fmtDate(e.end))}</span></div><div class="cv-item-sub">${esc([e.institution,e.location].filter(Boolean).join(" · "))}</div>${e.details?`<p>${esc(e.details)}</p>`:""}</div>`).join("")}</section>`;
+ if(key==="skills"){const all=[...cv.skills.technical,...cv.skills.soft];const lang=cv.skills.language;
+   if(!all.length&&!lang.length)return"";
+   return`<section><h4 class="cv-h">Skills</h4>${all.length?`<div class="cv-tags">${all.map(s=>`<span>${esc(s)}</span>`).join("")}</div>`:""}${lang.length?`<p style="margin-top:5px"><strong>Languages:</strong> ${esc(lang.join(" · "))}</p>`:""}</section>`}
+ const items=(cv.extras&&cv.extras[key])||[];
+ if(items.length)return`<section><h4 class="cv-h">${esc(SECTION_LABELS[key]||key)}</h4>${items.map(i=>`<div class="cv-item"><strong>${esc(i.title)}</strong>${i.detail?`<p>${esc(i.detail)}</p>`:""}</div>`).join("")}</section>`;
+ return""}
+function renderCV(cv,opts){
+ opts=opts||{};const t=tplOf(cv),p=cv.personal,d=cv.design||{};
+ const layout=d.layout||t.layout,accent=d.accent||t.accent,font=d.font||t.font;
+ const style=`--cv-accent:${accent};font-family:${font},Inter,system-ui,sans-serif;${opts.fontSize?`font-size:${opts.fontSize}px;`:""}line-height:${d.spacing||1.45}`;
+ const contact=[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
+ const photo=(d.showPhoto!==false&&p.photo)?`<img class="cv-photo" src="${p.photo}" alt="">`:"";
+ const head=`<div class="cv-head">${photo}<div class="cv-name">${esc(p.fullName)||"Your Name"}</div><div class="cv-title">${esc(p.title)||"Professional Title"}</div><div class="cv-contact">${contact}</div></div>`;
+ const order=cv.order&&cv.order.length?cv.order:["summary","experience","education","skills"];
+ const body=order.map(k=>sectionHTML(cv,k)).join("");
+ const pad=`padding:${d.margin||8}% ${Math.max(5,(d.margin||8))}%`;
+ if(layout==="sidebar"){
+   const sideKeys=["skills",...order.filter(k=>["languages","certifications","memberships","hobbies"].includes(k))];
+   const mainKeys=order.filter(k=>!sideKeys.includes(k));
+   return`<div class="cv-doc layout-sidebar" style="${style}"><div class="cv-inner"><aside class="cv-side">${head}${[...new Set(sideKeys)].map(k=>sectionHTML(cv,k)).join("")}</aside><div class="cv-maincol">${mainKeys.map(k=>sectionHTML(cv,k)).join("")}</div></div></div>`}
+ if(layout==="topbar")return`<div class="cv-doc layout-topbar" style="${style}"><div class="cv-top">${head}</div><div class="cv-inner" style="${pad}">${body}</div></div>`;
+ if(layout==="twocol"){const half=Math.ceil(order.length/2);
+   return`<div class="cv-doc layout-twocol" style="${style}"><div class="cv-inner" style="${pad}">${head}<div class="cv-cols"><div>${order.slice(0,half).map(k=>sectionHTML(cv,k)).join("")}</div><div>${order.slice(half).map(k=>sectionHTML(cv,k)).join("")}</div></div></div></div>`}
+ return`<div class="cv-doc layout-${layout}" style="${style}"><div class="cv-inner" style="${pad}">${head}${body}</div></div>`}
+function cvPlainText(cv){const p=cv.personal;let out=[p.fullName,p.title,[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).join(" | "),"","PROFESSIONAL SUMMARY",cv.summary,"","WORK EXPERIENCE"];
+ cv.experience.forEach(e=>{out.push(`${e.title} — ${e.company} (${e.start} - ${e.current?"Present":e.end})`,e.responsibilities,e.achievements,"")});
+ out.push("EDUCATION");cv.education.forEach(e=>out.push(`${e.degree} ${e.field}, ${e.institution} (${e.start} - ${e.end})`,e.details||""));
+ out.push("","SKILLS",[...cv.skills.technical,...cv.skills.soft,...cv.skills.language].join(", "));
+ EXTRA_SECTIONS.forEach(([k,label])=>{const items=cv.extras[k]||[];if(items.length){out.push("",label.toUpperCase());items.forEach(i=>out.push(i.title+(i.detail?" — "+i.detail:"")))}});
+ return out.filter(x=>x!==undefined).join("\n")}
+
+/* ---------- AI: server proxy first, local writing engine fallback ---------- */
+async function aiAssist(task,prompt,localFn){
+ try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,prompt})});
+  if(r.ok){const j=await r.json();if(j&&j.text)return j.text.trim()}}catch(e){/* offline / static preview */}
+ return localFn()}
+const VERBS={did:"Delivered",made:"Produced",helped:"Supported",worked:"Collaborated",handled:"Managed",was:"Served as",got:"Achieved",used:"Applied",fixed:"Resolved",ran:"Led",wrote:"Authored",sold:"Generated sales of",taught:"Trained",checked:"Reviewed",gave:"Provided",kept:"Maintained",started:"Launched",built:"Developed",led:"Led",managed:"Managed",improved:"Improved",created:"Created",designed:"Designed"};
+function fixGrammar(text){let t=String(text||"").trim().replace(/\s+/g," ").replace(/\bi\b/g,"I").replace(/\s+([,.!?;:])/g,"$1");
+ t=t.replace(/(^|[.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());if(t&&!/[.!?]$/.test(t))t+=".";return t}
+function strengthenLine(line){let t=line.trim().replace(/^[-•*]\s*/,"");if(!t)return"";
+ const first=t.split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g,"");
+ if(VERBS[first])t=VERBS[first]+t.slice(t.split(/\s+/)[0].length);
+ else if(/^(responsible for|in charge of|tasked with)/i.test(t))t="Led "+t.replace(/^(responsible for|in charge of|tasked with)\s*/i,"");
+ else if(!/^[A-Z][a-z]+(ed|d)\b/.test(t))t="Delivered "+t.charAt(0).toLowerCase()+t.slice(1);
+ return fixGrammar(t)}
+const localAI={
+ summary(cv){const p=cv.personal,skills=[...cv.skills.technical,...cv.skills.soft].slice(0,5);
+  const exp=cv.experience.length?` with experience at ${cv.experience.map(e=>e.company).filter(Boolean).slice(0,2).join(" and ")||"previous employers"}`:"";
+  return fixGrammar(`${p.title||"Professional"}${exp}, skilled in ${skills.length?skills.join(", "):"communication, organisation and problem solving"}. Recognised for reliable delivery, clear communication and a practical, results-focused approach. Now seeking an opportunity to contribute these strengths and continue growing professionally.`)},
+ improve(text){return bullets(text).map(strengthenLine).join("\n")||strengthenLine(text)},
+ achievements(text){const base=bullets(text);const src=base.length?base:[text];
+  return src.map(l=>strengthenLine(l.replace(/\.*$/,"")) .replace(/\.$/,"")+" — resulting in measurable improvement of [X]% (replace [X] with your real figure).").join("\n")},
+ professional(text){return bullets(text).map(l=>fixGrammar(strengthenLine(l).replace(/\b(a lot of|stuff|things|got)\b/gi,"significant"))).join("\n")},
+ measurable(text){return bullets(text).map(l=>{const s=strengthenLine(l);return /\d|%|\[X\]/.test(s)?s:s.replace(/\.$/,"")+", improving results by [X]% across [number] projects (add your real numbers)."}).join("\n")},
+ grammar(text){return bullets(text).map(fixGrammar).join("\n")},
+ coverLetter(o){const name=o.name||"Your Name",title=o.title||"the advertised role",company=o.company||"your organisation";
+  const skills=o.skills&&o.skills.length?o.skills.slice(0,4).join(", "):"communication, organisation and problem solving";
+  return `Dear Hiring Manager,\n\nI am writing to apply for the ${title} position at ${company}. With a background that includes strengths in ${skills}, I believe I can make a reliable and positive contribution to your team.\n\nIn my previous work I have focused on delivering quality results, communicating clearly with colleagues and customers, and taking responsibility for seeing tasks through to completion. ${o.summary?o.summary+" ":""}I would welcome the opportunity to bring the same commitment to ${company}.\n\nI have attached my CV for your review and would be glad to discuss how my experience fits your needs in an interview. Thank you for your time and consideration.\n\nKind regards,\n${name}`},
+ draft(o){const cv=blankCV(o.template||"clarity");cv.name=(o.title||"New")+" CV";
+  cv.personal.title=o.title||"";cv.skills.technical=(o.skills||"").split(",").map(s=>s.trim()).filter(Boolean);
+  cv.skills.soft=["Communication","Teamwork","Time Management"];
+  if(o.education)cv.education=[{id:uid(),institution:"",degree:o.education,field:"",location:"",start:"",end:"",details:""}];
+  cv.summary=fixGrammar(`${o.level||"Motivated"} ${o.title||"professional"} skilled in ${cv.skills.technical.join(", ")||"communication and problem solving"}. ${o.goals?"Career goal: "+o.goals.replace(/\.*$/,"")+".":"Seeking an opportunity to contribute and grow."} Recognised for reliability, clear communication and a results-focused approach.`);
+  cv.experience=[{id:uid(),title:o.title||"",company:"",location:"",start:"",end:"",current:true,responsibilities:"Add your main responsibilities here — one per line.\nUse strong action verbs: led, delivered, improved, built.",achievements:"Add a measurable achievement, e.g. improved results by [X]%."}];
+  return cv}
+};
+function keywordSet(text){const stop=new Set("the and for with you your our are will have has from this that work team role job years experience skills ability including strong good excellent required responsibilities qualifications candidate apply please who can all any per etc using use used within across day".split(" "));
+ const words=String(text||"").toLowerCase().replace(/[^a-z0-9+#. ]/g," ").split(/\s+/).filter(w=>w.length>2&&!stop.has(w));
+ const freq={};words.forEach(w=>freq[w]=(freq[w]||0)+1);
+ return Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(([w])=>w)}
+function atsCheck(text,cv){
+ const t=text||"",low=t.toLowerCase();const parts=[];const tips=[];
+ const has=(re,label,pts,tip)=>{const ok=re.test(t);parts.push({label,score:ok?pts:0,max:pts});if(!ok)tips.push(tip);return ok};
+ has(/[\w.+-]+@[\w-]+\.[\w.]+/,"Contact email",10,"Add a professional email address at the top of your CV.");
+ has(/(\+?\d[\d\s-]{7,}\d)/,"Phone number",8,"Add a phone number employers can reach you on.");
+ has(/summary|profile|objective/i,"Professional summary",12,"Add a 3–4 line professional summary tailored to the role.");
+ has(/experience|employment|work history/i,"Work experience section",16,"Include a clearly headed Work Experience section.");
+ has(/education|degree|university|college|school/i,"Education section",12,"Include an Education section with institution and dates.");
+ has(/skills/i,"Skills section",14,"Add a Skills section listing your technical and soft skills.");
+ const bulletsCount=(t.match(/\n\s*[-•]/g)||[]).length;
+ parts.push({label:"Achievement bullets",score:bulletsCount>=4?12:bulletsCount>=1?7:0,max:12});
+ if(bulletsCount<4)tips.push("Use bullet points for responsibilities and achievements (aim for 3–5 per role).");
+ const numbers=(t.match(/\d+%|\$\d|\d+\s*(people|clients|projects|users|customers)/gi)||[]).length;
+ parts.push({label:"Measurable impact",score:numbers>=2?8:numbers===1?4:0,max:8});
+ if(numbers<2)tips.push("Add measurable results where true — percentages, counts, time saved. Never invent figures.");
+ const words=t.split(/\s+/).filter(Boolean).length;
+ parts.push({label:"Length & readability",score:words>=250&&words<=900?8:words>=120?5:2,max:8});
+ if(words<250)tips.push("Your CV looks short — expand experience and skills (roughly 400–800 words is typical).");
+ if(words>900)tips.push("Your CV is long — trim older roles so the most relevant detail stands out.");
+ const score=parts.reduce((a,p)=>a+p.score,0);
+ return{score,parts,tips,words}}
+
+/* ---------- DOCX export: real OOXML zip (stored entries + CRC32) ---------- */
+const CRC_TABLE=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipStore(files){const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
+ for(const f of files){const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
+  const head=new DataView(new ArrayBuffer(30));
+  head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(8,0,true);
+  head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);head.setUint16(26,name.length,true);
+  chunks.push(new Uint8Array(head.buffer),name,data);
+  const cen=new DataView(new ArrayBuffer(46));
+  cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+  cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);
+  cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+  central.push(new Uint8Array(cen.buffer),name);offset+=30+name.length+data.length}
+ const cenSize=central.reduce((a,c)=>a+c.length,0);
+ const end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+ end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+ return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
+function buildDocx(cv){const p=cv.personal;const x=s=>esc(s);
+ const para=(text,style)=>`<w:p>${style?`<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`:""}<w:r><w:t xml:space="preserve">${x(text)}</w:t></w:r></w:p>`;
+ const bullet=text=>`<w:p><w:pPr><w:pStyle w:val="ListBullet"/></w:pPr><w:r><w:t xml:space="preserve">${x(text)}</w:t></w:r></w:p>`;
+ let body=para(p.fullName||"Your Name","Title")+para(p.title||"","Subtitle")
+  +para([p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).join(" | "));
+ const order=cv.order&&cv.order.length?cv.order:["summary","experience","education","skills"];
+ for(const key of order){
+  if(key==="summary"&&cv.summary)body+=para("Professional Summary","Heading1")+para(cv.summary);
+  else if(key==="experience"&&cv.experience.length){body+=para("Work Experience","Heading1");
+   cv.experience.forEach(e=>{body+=para(`${e.title} — ${e.company}${e.location?", "+e.location:""}`,"Heading2")
+    +para(`${fmtDate(e.start)} – ${e.current?"Present":fmtDate(e.end)}`);
+    bullets(e.responsibilities).forEach(b=>body+=bullet(b));bullets(e.achievements).forEach(b=>body+=bullet(b))})}
+  else if(key==="education"&&cv.education.length){body+=para("Education","Heading1");
+   cv.education.forEach(e=>{body+=para(`${[e.degree,e.field].filter(Boolean).join(", ")} — ${e.institution}`,"Heading2")
+    +para(`${fmtDate(e.start)} – ${fmtDate(e.end)}`);if(e.details)body+=para(e.details)})}
+  else if(key==="skills"){const all=[...cv.skills.technical,...cv.skills.soft];
+   if(all.length||cv.skills.language.length){body+=para("Skills","Heading1");
+    if(all.length)body+=para(all.join(" · "));
+    if(cv.skills.language.length)body+=para("Languages: "+cv.skills.language.join(" · "))}}
+  else{const items=(cv.extras&&cv.extras[key])||[];
+   if(items.length){body+=para(SECTION_LABELS[key]||key,"Heading1");
+    items.forEach(i=>body+=bullet(i.title+(i.detail?" — "+i.detail:"")))}}}
+ const documentXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>`;
+ const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+ <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:style>
+ <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:color w:val="142B4A"/><w:sz w:val="44"/></w:rPr></w:style>
+ <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:rPr><w:b/><w:color w:val="2563EB"/><w:sz w:val="26"/></w:rPr></w:style>
+ <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:spacing w:before="280" w:after="100"/><w:pBdr><w:bottom w:val="single" w:sz="8" w:color="14B8A6"/></w:pBdr></w:pPr><w:rPr><w:b/><w:color w:val="142B4A"/><w:sz w:val="26"/><w:caps/></w:rPr></w:style>
+ <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="180" w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="23"/></w:rPr></w:style>
+ <w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:pPr><w:ind w:left="360" w:hanging="180"/></w:pPr></w:style></w:styles>`;
+ return zipStore([
+  {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
+  {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
+  {name:"word/_rels/document.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+  {name:"word/document.xml",data:documentXml},
+  {name:"word/styles.xml",data:stylesXml}])}
+
+/* ---------- modal & auth ---------- */
+let lastFocus=null;
+function openModal(html,wide){lastFocus=document.activeElement;
+ $("#modalRoot").innerHTML=`<div class="modal-back" id="modalBack"><div class="modal ${wide?"wide":""}" role="dialog" aria-modal="true">${html}</div></div>`;
+ $("#modalBack").addEventListener("click",e=>{if(e.target.id==="modalBack")closeModal()});
+ const f=$("#modalRoot input,#modalRoot textarea,#modalRoot button");if(f)f.focus()}
+function closeModal(){$("#modalRoot").innerHTML="";if(lastFocus)lastFocus.focus()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+const modalHead=title=>`<div class="modal-head"><h2>${esc(title)}</h2><button class="modal-close" onclick="AW.closeModal()" aria-label="Close">✕</button></div>`;
+
+function authModal(mode){mode=mode||"in";const s=session();
+ if(s){openModal(`${modalHead("Your account")}<p>Signed in as <strong>${esc(s.name)}</strong> (${esc(s.email)}).</p>
+  <p class="muted">Your documents currently stay in this browser until cloud accounts launch.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" href="#dashboard" onclick="AW.closeModal()">My Dashboard</a>
+  <button class="btn btn-ghost" onclick="AW.signOut()">Sign Out</button></div>`);return}
+ openModal(`${modalHead(mode==="up"?"Create your free account":"Welcome back")}
+ <form id="authForm">
+  ${mode==="up"?`<div class="field"><label for="authName">Full name</label><input id="authName" required autocomplete="name"></div>`:""}
+  <div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required autocomplete="email"></div>
+  <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" required minlength="8" autocomplete="${mode==="up"?"new-password":"current-password"}"></div>
+  <p class="form-msg" id="authMsg" role="alert"></p>
+  <button class="btn btn-primary" style="width:100%" type="submit">${mode==="up"?"Create Free Account":"Sign In"}</button>
+ </form>
+ <button class="btn btn-ghost" style="width:100%;margin-top:10px" disabled title="Google sign-in launches with cloud accounts">Continue with Google — Coming soon</button>
+ <p class="muted" style="margin-top:14px">${mode==="up"?`Already have an account? <a href="#" onclick="AW.authModal('in');return false">Sign in</a>`:`New to Applywork? <a href="#" onclick="AW.authModal('up');return false">Create a free account</a> · <a href="#" onclick="AW.forgot();return false">Forgot password?</a>`}</p>
+ <p class="muted" style="font-size:.88rem">Accounts currently live in this browser only, until cloud accounts launch. Your password is stored as a SHA-256 hash, never in plain text.</p>`);
+ $("#authForm").addEventListener("submit",async e=>{e.preventDefault();
+  const email=$("#authEmail").value.trim().toLowerCase(),pass=$("#authPass").value,msg=$("#authMsg");
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){msg.textContent="Please enter a valid email address.";return}
+  if(pass.length<8){msg.textContent="Password must be at least 8 characters.";return}
+  const users=store.get("aw_users",[]),hash=await sha256(email+":"+pass);
+  if(mode==="up"){if(users.some(u=>u.email===email)){msg.textContent="An account with this email already exists in this browser. Sign in instead.";return}
+   const name=$("#authName").value.trim();if(!name){msg.textContent="Please enter your name.";return}
+   users.push({name,email,hash,created:Date.now()});store.set("aw_users",users);
+   store.set("aw_session",{name,email});toast("Welcome to Applywork, "+name.split(" ")[0]+"!")}
+  else{const u=users.find(u=>u.email===email);
+   if(!u||u.hash!==hash){msg.textContent="Email or password not recognised in this browser.";return}
+   store.set("aw_session",{name:u.name,email});toast("Welcome back, "+u.name.split(" ")[0]+"!")}
+  currentCVId=store.get("aw_current_"+ownerKey(),null);closeModal();updateAuthBtn();route()})}
+function forgot(){openModal(`${modalHead("Password recovery")}
+ <p>Cloud password recovery by email launches with cloud accounts. For now, accounts live in this browser — if you cannot sign in, you can keep building as a guest and create a new local account; your guest CVs stay available.</p>
+ <button class="btn btn-primary" onclick="AW.authModal('up')">Create a new local account</button>`)}
+function signOut(){store.del("aw_session");currentCVId=store.get("aw_current_guest",null);closeModal();updateAuthBtn();toast("Signed out.");route()}
+function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.split(" ")[0]+" ▾":"Sign In"}
+
+/* ---------- shared page pieces ---------- */
+function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFav=favs().includes(t.id);
+ return`<article class="card tpl-card"><div class="tpl-preview">${renderCV(sample)}</div>
+ <div class="tpl-meta"><h3>${esc(t.name)}</h3>
+ <span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
+ <p class="muted">${esc(t.desc)}</p>
+ <div class="tpl-actions"><button class="btn btn-ghost btn-sm" onclick="AW.previewTemplate('${t.id}')">Preview</button>
+ <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use This Template</button>
+ <button class="fav-btn ${isFav?"on":""}" onclick="AW.toggleFav('${t.id}',this)" aria-label="Save ${esc(t.name)} to favourites" aria-pressed="${isFav}">${isFav?"♥ Saved":"♡ Save"}</button></div></div></article>`}
+function faqHTML(items){return`<div class="faq">${items.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("")}</div>`}
+const FAQS=[
+ ["Is Applywork really free?","Yes. Applywork launches free: the CV builder, templates, AI writing help, cover letter generator, ATS checker and PDF/DOCX downloads are free to use. A Premium plan with advanced features is planned for later — its price is to be announced, and nothing will ever be charged without clear terms shown first."],
+ ["Will my CV pass ATS screening?","Our ATS-friendly templates use clear headings, standard section names and clean single-column or well-structured layouts that applicant tracking systems parse reliably. No tool can guarantee passing every ATS, because each employer configures theirs differently — use our ATS checker and job matcher to tailor keywords honestly to each role."],
+ ["Can I download my CV as PDF and Word?","Yes. Download a print-ready A4 PDF, or a real .docx file you can keep editing in Microsoft Word, Google Docs or LibreOffice. Both preserve your content and structure."],
+ ["Does the AI invent experience for me?","No. Applywork's writing help rewrites and strengthens what you provide and suggests skills for your profession. Where a number would help, it leaves a placeholder like [X]% for you to replace with your real figure."],
+ ["Where is my CV stored?","Right now your documents are saved automatically in this browser on this device. Cloud accounts with secure sync across devices are coming; until then, download a PDF or DOCX backup of important CVs."],
+ ["Can I make more than one CV?","Yes — create, duplicate, rename and switch between multiple CV versions, for example one tailored to each job you apply for."]];
+function pricingCards(){const p=store.get("aw_pricing",null);
+ const premiumPrice=p&&p.monthly?`<div class="price">${esc(p.currency||"$")}${esc(p.monthly)}<small> / month</small></div>
+   <p class="muted">or ${esc(p.currency||"$")}${esc(p.annual||"")} billed annually. Recurring subscription — cancel anytime before renewal. Checkout is coming soon; joining the waitlist charges nothing.</p>`
+  :`<div class="price">Coming soon</div><p class="muted">Premium is in development. Price to be announced — join the waitlist and we will tell you first. Nothing to pay today.</p>`;
+ return`<div class="grid grid-2" style="max-width:880px;margin:0 auto">
+ <article class="card price-card"><span class="badge">Active now</span><h3>Free</h3>
+  <div class="price">Free<small> — no card required</small></div>
+  <ul class="check-list"><li>All launch CV templates</li><li>Full CV builder with live preview</li>
+  <li>AI writing assistance</li><li>Cover letter generator</li><li>ATS checker &amp; job matcher</li>
+  <li>Multiple CV versions</li><li>PDF &amp; DOCX downloads — no watermark</li></ul>
+  <a class="btn btn-primary" href="#builder" style="width:100%">Create My CV — Free</a></article>
+ <article class="card price-card featured"><span class="badge blue">Premium</span><h3>Premium</h3>
+  ${premiumPrice}
+  <ul class="check-list"><li>Exclusive premium templates</li><li>Advanced AI rewriting</li>
+  <li>Unlimited AI generations</li><li>Cloud sync across devices</li><li>Advanced design controls</li>
+  <li>Priority support</li></ul>
+  <form id="waitlistForm" class="inline-form"><label class="sr" for="waitlistEmail">Email for Premium waitlist</label>
+  <input id="waitlistEmail" type="email" required placeholder="you@example.com">
+  <button class="btn btn-navy" type="submit">Join Waitlist</button></form>
+  <p class="form-msg" id="waitlistMsg" role="status"></p></article></div>`}
+function bindWaitlist(){const f=$("#waitlistForm");if(!f)return;
+ f.addEventListener("submit",e=>{e.preventDefault();const email=$("#waitlistEmail").value.trim().toLowerCase();
+  const list=store.get("aw_waitlist",[]);if(!list.includes(email))list.push(email);store.set("aw_waitlist",list);
+  $("#waitlistMsg").textContent="You're on the Premium waitlist. We'll email you when it launches.";f.reset()})}
+
+function homePage(){const sample=sampleCV();
+ const featured=visibleTemplates().slice(0,4);
+ return`
+ <section class="hero"><div class="wrap hero-grid">
+  <div><p class="eyebrow">AI-Powered CV Maker</p>
+   <h1>Build a Professional CV. Open Doors to Your Future.</h1>
+   <p class="lead">Create a standout, ATS-friendly CV in minutes with professionally designed templates and intelligent AI writing assistance. No design skills required.</p>
+   <div class="hero-ctas"><a class="btn btn-primary" href="#builder">Create My CV</a><a class="btn btn-ghost" href="#templates">Explore Templates</a></div>
+   <p class="trust">Your career journey starts with a better CV.</p>
+   <p class="muted">Free to use · PDF &amp; Word downloads · No watermark</p></div>
+  <div class="mockup"><div class="editor-chrome">
+   <div class="editor-bar"><span class="dot" style="background:#f87171"></span><span class="dot" style="background:#fbbf24"></span><span class="dot" style="background:#34d399"></span>&nbsp; Applywork CV Editor</div>
+   <div class="editor-body"><div class="editor-side"><div class="on">Personal</div><div>Summary</div><div>Experience</div><div>Education</div><div>Skills</div><div>Design</div></div>
+   <div class="editor-main"><div style="width:min(330px,100%)">${renderCV(sample)}</div></div></div></div>
+   <div class="mini-templates">${visibleTemplates().slice(1,4).map(t=>{const s=sampleCV();s.template=t.id;return`<button class="tpl-thumb" onclick="AW.useTemplate('${t.id}')" aria-label="Use ${esc(t.name)} template">${renderCV(s)}</button>`}).join("")}</div>
+  </div></div></section>
+
+ <section class="section"><div class="wrap center"><p class="eyebrow">How It Works</p>
+  <h2>From blank page to job-ready in three steps</h2>
+  <div class="grid grid-3" style="margin-top:36px;text-align:left">
+   <article class="card hover"><div class="step-num">1</div><h3>Choose Your Template</h3><p class="muted">Select from professionally designed CV templates for every industry and career stage.</p></article>
+   <article class="card hover"><div class="step-num">2</div><h3>Build Your CV</h3><p class="muted">Add your information and use AI to improve your wording, achievements and skills.</p></article>
+   <article class="card hover"><div class="step-num">3</div><h3>Download and Apply</h3><p class="muted">Export your finished CV as a high-quality PDF or Word document and start applying.</p></article>
+  </div></div></section>
+
+ <section class="section soft"><div class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
+   <div><p class="eyebrow">CV Templates</p><h2>Templates that make a first impression</h2>
+   <p class="lead">Live previews with real sample content — pick one and your information flows straight in.</p></div>
+   <a class="btn btn-ghost" href="#templates">View All Templates</a></div>
+  <div class="grid grid-4" style="margin-top:30px">${featured.map(templateCard).join("")}</div></div></section>
+
+ <section class="section"><div class="wrap center"><p class="eyebrow">Why Applywork</p><h2>Everything you need to apply with confidence</h2>
+  <div class="grid grid-4" style="margin-top:36px;text-align:left">
+   ${[["✦","AI Writing Assistance","Generate summaries, strengthen bullets and fix grammar in one click."],
+      ["▦","Professional Templates","Designed layouts for corporate, creative, academic and entry-level roles."],
+      ["✓","ATS-Friendly Layouts","Clear structure and headings that applicant tracking systems can read."],
+      ["✎","Easy CV Editor","Guided sections with helpful prompts — no design skills needed."],
+      ["◉","Real-Time Preview","See every change instantly in a true A4 preview."],
+      ["✉","Cover Letter Generator","Tailored, editable cover letters matched to each job."],
+      ["⬇","PDF & DOCX Downloads","Print-ready PDF and an editable Word file, watermark-free."],
+      ["🔒","Private by Default","Your documents stay on your device until cloud accounts launch."]]
+     .map(([i,t,d])=>`<article class="card hover"><div class="icon-badge" aria-hidden="true">${i}</div><h3>${t}</h3><p class="muted">${d}</p></article>`).join("")}
+  </div></div></section>
+
+ <section class="section soft"><div class="wrap"><p class="eyebrow">CV Examples</p>
+  <h2>Popular CV examples by profession</h2>
+  <p class="lead">See what a strong CV looks like in your field, then build yours with the recommended template.</p>
+  <div class="grid grid-4" style="margin-top:28px">
+   ${EXAMPLES.slice(0,8).map(([slug,name])=>`<a class="card hover" href="/examples/${slug}.html"><h3>${name} CV</h3><p class="muted">Example, skills &amp; tips →</p></a>`).join("")}
+  </div><p style="margin-top:18px"><a class="btn btn-ghost" href="#examples">Browse All Examples</a></p></div></section>
+
+ <section class="section"><div class="wrap grid grid-2" style="align-items:center">
+  <div><p class="eyebrow">Cover Letters</p><h2>A cover letter that sounds like you — at your best</h2>
+   <p class="lead">Generate a tailored cover letter from your CV, the job title and the company, then edit every word before you send it.</p>
+   <a class="btn btn-primary" href="#cover-letter">Write My Cover Letter</a></div>
+  <div class="card"><h3>CV writing tips</h3><ul class="check-list">
+   <li>Tailor your summary and skills to each job description.</li>
+   <li>Start bullets with action verbs: led, built, improved, delivered.</li>
+   <li>Quantify achievements with real numbers where you can.</li>
+   <li>Keep it to one or two pages and proofread twice.</li>
+   <li>Save a separate version for every role you apply to.</li></ul>
+   <a href="#advice">Read our career advice →</a></div></div></section>
+
+ <section class="section soft"><div class="wrap center"><p class="eyebrow">Pricing</p>
+  <h2>Free to build. Premium when you're ready.</h2>
+  <p class="lead">Applywork is free at launch. Premium is coming later — join the waitlist to hear first.</p>
+  <div style="margin-top:32px;text-align:left">${pricingCards()}</div></div></section>
+
+ <section class="section"><div class="wrap" style="max-width:820px"><p class="eyebrow center">FAQ</p>
+  <h2 class="center">Frequently asked questions</h2><div style="margin-top:28px">${faqHTML(FAQS)}</div>
+  <div class="center" style="margin-top:36px"><a class="btn btn-primary" href="#builder" style="padding:15px 32px;font-size:1.05rem">Create My CV — It's Free</a></div>
+ </div></section>`}
+
+let tplFilter={cat:"All",q:"",level:"Any"};
+function templatesPage(){const list=visibleTemplates().filter(t=>
+  (tplFilter.cat==="All"||t.cat===tplFilter.cat)&&
+  (tplFilter.level==="Any"||t.level===tplFilter.level||t.level==="Any")&&
+  (t.name+" "+t.cat+" "+t.desc).toLowerCase().includes(tplFilter.q.toLowerCase()));
+ return`<section class="section"><div class="wrap">
+  <p class="eyebrow">CV Templates</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Professional CV templates</h1>
+  <p class="lead">Every preview below is a live render with sample content. Choose one, add your details, and switch templates later without losing anything.</p>
+  <div class="filters" role="group" aria-label="Filter templates">
+   ${CATS.map(c=>`<button class="chip ${tplFilter.cat===c?"active":""}" onclick="AW.setTplCat('${c}')">${c}</button>`).join("")}
+  </div>
+  <div class="filters">
+   <input class="search" type="search" placeholder="Search templates…" value="${esc(tplFilter.q)}" oninput="AW.setTplQ(this.value)" aria-label="Search templates">
+   <label for="tplLevel" style="margin:0">Experience level</label>
+   <select id="tplLevel" onchange="AW.setTplLevel(this.value)">
+    ${["Any","Entry-Level","Experienced","Senior"].map(l=>`<option ${tplFilter.level===l?"selected":""}>${l}</option>`).join("")}</select>
+   <span class="muted">${list.length} template${list.length===1?"":"s"}</span>
+  </div>
+  ${list.length?`<div class="grid grid-3">${list.map(templateCard).join("")}</div>`:`<div class="card center"><h3>No templates match</h3><p class="muted">Try a different category or search.</p></div>`}
+ </div></section>`}
+
+function examplesPage(){return`<section class="section"><div class="wrap">
+ <p class="eyebrow">CV Examples</p><h1 style="font-size:clamp(2rem,4vw,3rem)">CV examples for every profession</h1>
+ <p class="lead">Each example includes a professional introduction, skills to highlight, experience bullets you can adapt, and a recommended template.</p>
+ <div class="grid grid-3" style="margin-top:30px">
+ ${EXAMPLES.map(([slug,name,tpl])=>{const s=sampleCV();s.template=tpl;s.personal.title=name;
+   return`<article class="card tpl-card"><div class="tpl-preview">${renderCV(s)}</div>
+   <div class="tpl-meta"><h3>${name} CV Example</h3><p class="muted">Skills, experience bullets and education guidance for ${name.toLowerCase()} roles.</p>
+   <div class="tpl-actions"><a class="btn btn-ghost btn-sm" href="/examples/${slug}.html">View Example</a>
+   <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${tpl}')">Create Your CV</button></div></div></article>`}).join("")}
+ </div></div></section>`}
+
+function advicePage(){return`<section class="section"><div class="wrap">
+ <p class="eyebrow">Career Advice</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Career advice &amp; CV guides</h1>
+ <p class="lead">Practical, honest guidance from the Applywork team — no hype, just what helps you get hired.</p>
+ <div class="grid grid-3" style="margin-top:30px">
+ ${ADVICE.map(([slug,title,desc])=>`<a class="card hover" href="/advice/${slug}.html"><span class="badge blue">Guide</span><h3 style="margin-top:12px">${title}</h3><p class="muted">${desc}</p><span>Read guide →</span></a>`).join("")}
+ </div></div></section>`}
+
+function pricingPage(){return`<section class="section"><div class="wrap center">
+ <p class="eyebrow">Pricing</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Simple, honest pricing</h1>
+ <p class="lead">Applywork is free at launch — build, improve and download your CV at no cost. Premium is coming later; its price is to be announced and will always be shown clearly before any payment.</p>
+ <div style="margin-top:36px;text-align:left">${pricingCards()}</div>
+ <div style="max-width:820px;margin:52px auto 0;text-align:left"><h2 class="center">Pricing questions</h2>
+ ${faqHTML([FAQS[0],
+  ["Will I be charged for joining the waitlist?","No. The waitlist is only an email list so we can tell you when Premium launches. No card is requested and nothing is charged."],
+  ["What happens to my CVs if Premium launches?","Your existing CVs remain yours. Free features stay free; Premium adds extras such as exclusive templates and cloud sync."],
+  ["Can I cancel Premium later?","Yes. When Premium launches it will be a clearly labelled recurring subscription you can cancel anytime before renewal, with billing managed from your account."]])}
+ </div></div></section>`}
+
+/* ---------- CV builder ---------- */
+let B=null,history=[],histIdx=-1,histTimer=null,builderView="edit";
+function ensureCV(){let cv=currentCV();if(!cv){cv=blankCV();persistCV(cv)}B=cv;history=[JSON.stringify(cv)];histIdx=0;return cv}
+function pushHistory(){clearTimeout(histTimer);histTimer=setTimeout(()=>{const snap=JSON.stringify(B);
+ if(history[histIdx]===snap)return;history=history.slice(0,histIdx+1);history.push(snap);if(history.length>60)history.shift();histIdx=history.length-1;updateUndoBtns()},500)}
+function updateUndoBtns(){const u=$("#undoBtn"),r=$("#redoBtn");if(u)u.disabled=histIdx<=0;if(r)r.disabled=histIdx>=history.length-1}
+function markSaved(){const el=$("#saveStatus");if(el)el.textContent="Saving…";
+ persistCV(B);setTimeout(()=>{const e=$("#saveStatus");if(e)e.textContent="✓ Saved "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})},250);pushHistory()}
+function refreshPreview(){const el=$("#cvPreview");if(el)el.innerHTML=renderCV(B,{fontSize:B.design.fontSize})}
+function rerenderBuilder(){const y=window.scrollY;$("#app").innerHTML=builderPage();bindBuilder();window.scrollTo(0,y)}
+
+function field(label,bind,value,attrs){return`<div class="field"><label>${label}</label><input data-bind="${bind}" value="${esc(value)}" ${attrs||""}></div>`}
+function areaField(label,bind,value,rows,ph){return`<div class="field"><label>${label}</label><textarea data-bind="${bind}" rows="${rows||3}" placeholder="${esc(ph||"")}">${esc(value)}</textarea></div>`}
+function aiBtns(target){return`<div class="ai-actions">
+ <button class="btn btn-ai" onclick="AW.aiField('${target}','improve')">✦ Improve my description</button>
+ <button class="btn btn-ai" onclick="AW.aiField('${target}','achievements')">Achievement bullets</button>
+ <button class="btn btn-ai" onclick="AW.aiField('${target}','professional')">More professional</button>
+ <button class="btn btn-ai" onclick="AW.aiField('${target}','measurable')">Add measurable impact</button>
+ <button class="btn btn-ai" onclick="AW.aiField('${target}','grammar')">Fix grammar</button></div>`}
+function tagInput(kind,label){const tags=B.skills[kind];
+ return`<div class="field"><label>${label}</label><div class="tag-input" data-tags="${kind}">
+ ${tags.map((t,i)=>`<span class="tag">${esc(t)}<button type="button" onclick="AW.removeTag('${kind}',${i})" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}
+ <input placeholder="Type and press Enter" aria-label="Add ${label}" onkeydown="AW.tagKey(event,'${kind}')"></div></div>`}
+
+function builderPage(){ensureCV();const p=B.personal,d=B.design;const cvs=loadCVs();
+ const expHTML=B.experience.map((e,i)=>`<div class="entry">
+  <div class="entry-head"><strong>Role ${i+1}</strong><button class="btn btn-danger btn-sm" onclick="AW.removeEntry('experience',${i})">Remove</button></div>
+  <div class="row2">${field("Job title",`experience.${i}.title`,e.title)}${field("Company",`experience.${i}.company`,e.company)}</div>
+  <div class="row3">${field("Location",`experience.${i}.location`,e.location)}
+   <div class="field"><label>Start date</label><input type="month" data-bind="experience.${i}.start" value="${esc(e.start)}"></div>
+   <div class="field"><label>End date</label><input type="month" data-bind="experience.${i}.end" value="${esc(e.end)}" ${e.current?"disabled":""}></div></div>
+  <label class="check-row"><input type="checkbox" data-bind="experience.${i}.current" ${e.current?"checked":""}> I currently work here</label>
+  ${areaField("Responsibilities (one per line)",`experience.${i}.responsibilities`,e.responsibilities,3,"Led a team of…")}
+  ${areaField("Key achievements (one per line)",`experience.${i}.achievements`,e.achievements,2,"Improved … by [X]%")}
+  ${aiBtns("experience."+i+".responsibilities")}</div>`).join("");
+ const eduHTML=B.education.map((e,i)=>`<div class="entry">
+  <div class="entry-head"><strong>Education ${i+1}</strong><button class="btn btn-danger btn-sm" onclick="AW.removeEntry('education',${i})">Remove</button></div>
+  <div class="row2">${field("Institution",`education.${i}.institution`,e.institution)}${field("Degree / qualification",`education.${i}.degree`,e.degree)}</div>
+  <div class="row2">${field("Field of study",`education.${i}.field`,e.field)}${field("Location",`education.${i}.location`,e.location)}</div>
+  <div class="row2"><div class="field"><label>Start</label><input data-bind="education.${i}.start" value="${esc(e.start)}" placeholder="2020"></div>
+  <div class="field"><label>Graduation</label><input data-bind="education.${i}.end" value="${esc(e.end)}" placeholder="2024"></div></div>
+  ${areaField("Additional details",`education.${i}.details`,e.details,2,"Honours, relevant coursework…")}</div>`).join("");
+ const extrasHTML=EXTRA_SECTIONS.map(([key,label])=>{
+  const on=B.order.includes(key);const items=B.extras[key]||[];
+  return`<div class="form-section"><h3>${label}</h3>
+   <label class="check-row"><input type="checkbox" ${on?"checked":""} onchange="AW.toggleSection('${key}',this.checked)"> Show this section on my CV</label>
+   ${on?items.map((it,i)=>`<div class="entry"><div class="entry-head"><strong>${label} ${i+1}</strong>
+     <button class="btn btn-danger btn-sm" onclick="AW.removeExtra('${key}',${i})">Remove</button></div>
+     ${field("Title",`extras.${key}.${i}.title`,it.title)}${areaField("Details",`extras.${key}.${i}.detail`,it.detail,2,"")}</div>`).join("")
+     +`<button class="btn btn-ghost btn-sm" onclick="AW.addExtra('${key}')">+ Add ${label.replace(/s$/,"")}</button>`:""}
+  </div>`}).join("");
+ const suggestions=suggestedSkills(p.title).filter(s=>![...B.skills.technical,...B.skills.soft].includes(s));
+ return`<div class="builder-shell">
+ <div class="builder-toolbar"><div class="wrap">
+  <label class="sr" for="cvSwitcher">My CVs</label>
+  <select id="cvSwitcher" onchange="AW.switchCV(this.value)">${cvs.map(c=>`<option value="${c.id}" ${c.id===B.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+  <label class="sr" for="tplSelect">Template</label>
+  <select id="tplSelect" onchange="AW.changeTemplate(this.value)">${visibleTemplates().map(t=>`<option value="${t.id}" ${t.id===B.template?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+  <button class="btn btn-ghost btn-sm" id="undoBtn" onclick="AW.undo()">↶ Undo</button>
+  <button class="btn btn-ghost btn-sm" id="redoBtn" onclick="AW.redo()">↷ Redo</button>
+  <span class="save-status" id="saveStatus">✓ Autosave on</span>
+  <span style="flex:1"></span>
+  <button class="btn btn-ghost btn-sm" onclick="AW.newCV()">+ New CV</button>
+  <button class="btn btn-navy btn-sm" onclick="AW.downloadPDF()">⬇ Download PDF</button>
+  <button class="btn btn-primary btn-sm" onclick="AW.downloadDOCX()">⬇ Download DOCX</button>
+ </div></div>
+ <div class="mobile-toggle"><button class="chip ${builderView==="edit"?"active":""}" onclick="AW.setBuilderView('edit')">✎ Edit</button>
+ <button class="chip ${builderView==="preview"?"active":""}" onclick="AW.setBuilderView('preview')">◉ Preview</button></div>
+ <div class="wrap builder-grid ${builderView==="preview"?"show-preview":"show-edit"}">
+  <div class="builder-form" id="builderForm">
+   <div class="form-section"><h3>Document</h3>
+    <div class="field"><label>CV name (only you see this)</label><input data-bind="name" value="${esc(B.name)}"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+     <button class="btn btn-ghost btn-sm" onclick="AW.loadSample()">Load sample CV</button>
+     <button class="btn btn-ghost btn-sm" onclick="AW.duplicateCV()">Duplicate</button>
+     <button class="btn btn-danger btn-sm" onclick="AW.clearCV()">Clear CV</button>
+     <button class="btn btn-danger btn-sm" onclick="AW.deleteCV()">Delete CV</button></div>
+    <p class="muted" style="font-size:.88rem">Changes save automatically in this browser${session()?" under your account":" as a guest — sign in to keep CVs under your name"}.</p></div>
+
+   <div class="form-section"><h3>1 · Personal Information</h3>
+    <div class="row2">${field("Full name","personal.fullName",p.fullName,'autocomplete="name"')}${field("Professional title","personal.title",p.title,'placeholder="e.g. Software Developer"')}</div>
+    <div class="row2">${field("Email address","personal.email",p.email,'type="email"')}${field("Phone number","personal.phone",p.phone,'type="tel"')}</div>
+    ${field("City & country","personal.location",p.location,'placeholder="Addis Ababa, Ethiopia"')}
+    <div class="row2">${field("Website (optional)","personal.website",p.website)}${field("LinkedIn (optional)","personal.linkedin",p.linkedin)}</div>
+    <div class="field"><label>Profile photo (optional)</label>
+     ${p.photo?`<img src="${p.photo}" alt="Your profile" style="width:72px;height:72px;border-radius:50%;object-fit:cover;display:block;margin-bottom:8px">
+      <button class="btn btn-danger btn-sm" onclick="AW.removePhoto()">Remove photo</button>`
+     :`<input type="file" accept="image/*" onchange="AW.uploadPhoto(this)" aria-label="Upload profile photo">`}
+    </div></div>
+
+   <div class="form-section"><h3>2 · Professional Summary</h3>
+    ${areaField("Summary","summary",B.summary,4,"2–4 lines: who you are, your strengths, what you're looking for.")}
+    <button class="btn btn-ai" onclick="AW.aiSummary()">✦ Generate with AI</button></div>
+
+   <div class="form-section"><h3>3 · Work Experience</h3>${expHTML||'<p class="muted">No roles yet — add your most recent job first.</p>'}
+    <button class="btn btn-ghost btn-sm" onclick="AW.addExperience()">+ Add Experience</button></div>
+
+   <div class="form-section"><h3>4 · Education</h3>${eduHTML||'<p class="muted">Add your highest qualification first.</p>'}
+    <button class="btn btn-ghost btn-sm" onclick="AW.addEducation()">+ Add Education</button></div>
+
+   <div class="form-section"><h3>5 · Skills</h3>
+    ${tagInput("technical","Technical skills")}${tagInput("soft","Soft skills")}${tagInput("language","Language skills")}
+    ${suggestions.length?`<p style="font-weight:700;margin-bottom:8px">✦ Suggested for ${esc(p.title||"your role")}:</p>
+     <div style="display:flex;flex-wrap:wrap;gap:7px">${suggestions.map(s=>`<button class="chip" onclick="AW.addSkill('${esc(s)}')">+ ${esc(s)}</button>`).join("")}</div>`:""}
+   </div>
+   ${extrasHTML}
+
+   <div class="form-section"><h3>Design & Layout</h3>
+    <div class="field"><label>Accent colour</label><div class="swatches">
+     ${["#142B4A","#2563EB","#14B8A6","#0f766e","#7c3aed","#be185d","#92400e","#0f172a"].map(c=>`<button class="swatch ${(d.accent||tplOf(B).accent)===c?"on":""}" style="background:${c}" onclick="AW.setDesign('accent','${c}')" aria-label="Accent ${c}"></button>`).join("")}
+     <input type="color" value="${esc(d.accent||tplOf(B).accent)}" onchange="AW.setDesign('accent',this.value)" aria-label="Custom accent colour"></div></div>
+    <div class="row2">
+     <div class="field"><label>Font</label><select onchange="AW.setDesign('font',this.value)">
+      ${["Inter","Manrope","Georgia"].map(f=>`<option ${((d.font||tplOf(B).font)===f)?"selected":""}>${f}</option>`).join("")}</select></div>
+     <div class="field"><label>Layout</label><select onchange="AW.setDesign('layout',this.value)">
+      ${[["","Template default"],["classic","Classic"],["sidebar","Sidebar"],["topbar","Top bar"],["centered","Centered"],["twocol","Two columns"]].map(([v,l])=>`<option value="${v}" ${((d.layout||"")===v)?"selected":""}>${l}</option>`).join("")}</select></div></div>
+    <div class="row3">
+     <div class="field"><label>Font size: ${d.fontSize}px</label><input type="range" min="11" max="16" step="0.5" value="${d.fontSize}" onchange="AW.setDesign('fontSize',parseFloat(this.value))"></div>
+     <div class="field"><label>Spacing: ${d.spacing}</label><input type="range" min="1.25" max="1.8" step="0.05" value="${d.spacing}" onchange="AW.setDesign('spacing',parseFloat(this.value))"></div>
+     <div class="field"><label>Margins: ${d.margin}%</label><input type="range" min="4" max="12" step="1" value="${d.margin}" onchange="AW.setDesign('margin',parseFloat(this.value))"></div></div>
+    <label class="check-row"><input type="checkbox" ${d.showPhoto!==false?"checked":""} onchange="AW.setDesign('showPhoto',this.checked)"> Show profile photo</label>
+    <div class="field" style="margin-top:16px"><label>Section order</label>
+     <ul class="section-order">${B.order.map((k,i)=>`<li>${esc(SECTION_LABELS[k]||k)}<span>
+      <button onclick="AW.moveSection(${i},-1)" ${i===0?"disabled":""} aria-label="Move ${esc(SECTION_LABELS[k]||k)} up">↑</button>
+      <button onclick="AW.moveSection(${i},1)" ${i===B.order.length-1?"disabled":""} aria-label="Move ${esc(SECTION_LABELS[k]||k)} down">↓</button></span></li>`).join("")}</ul></div>
+   </div>
+  </div>
+  <div class="preview-pane"><div class="preview-frame"><div id="cvPreview" style="width:100%;display:grid;place-items:start center">${renderCV(B,{fontSize:d.fontSize})}</div></div>
+   <p class="muted center" style="margin-top:12px">Live A4 preview · Template: <strong>${esc(tplOf(B).name)}</strong>${tplOf(B).ats?" · ATS-Friendly":""}</p></div>
+ </div></div>`}
+function setPath(obj,path,value){const parts=path.split(".");let o=obj;
+ for(let i=0;i<parts.length-1;i++)o=o[isNaN(parts[i])?parts[i]:+parts[i]];
+ const last=parts[parts.length-1];o[isNaN(last)?last:+last]=value}
+function getPath(obj,path){return path.split(".").reduce((o,k)=>o==null?o:o[isNaN(k)?k:+k],obj)}
+function bindBuilder(){const form=$("#builderForm");if(!form)return;updateUndoBtns();
+ form.addEventListener("input",e=>{const el=e.target,bind=el.dataset&&el.dataset.bind;if(!bind)return;
+  setPath(B,bind,el.type==="checkbox"?el.checked:el.value);refreshPreview();markSaved();
+  if(bind.endsWith(".current"))rerenderBuilder()})}
+
+/* ---------- AI tools & cover letter ---------- */
+let aiTab="generator";
+function aiPage(){const tabs=[["generator","AI CV Generator"],["improver","AI CV Improver"],["ats","ATS Checker"],["matcher","Job Matcher"]];
+ let body="";
+ if(aiTab==="generator")body=`<div class="card"><h2>AI CV Generator</h2>
+  <p class="muted">Tell us about the role you want — we'll draft an editable CV you can refine in the builder. It never invents qualifications.</p>
+  <form id="genForm"><div class="row2">
+   <div class="field"><label>Job title</label><input id="genTitle" required placeholder="e.g. Nurse"></div>
+   <div class="field"><label>Experience level</label><select id="genLevel"><option>Entry-level</option><option>Experienced</option><option>Senior</option><option>Recent graduate</option></select></div></div>
+   <div class="field"><label>Your skills (comma separated)</label><input id="genSkills" placeholder="Patient care, record keeping, communication"></div>
+   <div class="field"><label>Education</label><input id="genEdu" placeholder="BSc Nursing"></div>
+   <div class="field"><label>Career goals</label><textarea id="genGoals" rows="2" placeholder="To join a hospital team where I can…"></textarea></div>
+   <button class="btn btn-primary" type="submit">✦ Generate My CV Draft</button></form></div>`;
+ if(aiTab==="improver")body=`<div class="card"><h2>AI CV Improver</h2>
+  <p class="muted">Paste CV text — a summary, responsibilities or achievements, one point per line. We strengthen verbs, fix grammar and sharpen wording. We never invent qualifications, experience or numbers.</p>
+  <div class="field"><label>Your text</label><textarea id="impIn" rows="8" placeholder="responsible for sales team&#10;helped customers with problems"></textarea></div>
+  <button class="btn btn-primary" onclick="AW.runImprove()">✦ Improve My Text</button>
+  <div class="field" style="margin-top:18px"><label>Improved version</label><textarea id="impOut" rows="8" readonly placeholder="Your improved text will appear here."></textarea></div>
+  <button class="btn btn-ghost btn-sm" onclick="AW.copyText('impOut')">Copy improved text</button></div>`;
+ if(aiTab==="ats")body=`<div class="card"><h2>ATS CV Checker</h2>
+  <p class="muted">Check structure, contact details, keywords, formatting and readability. This is guidance only — no tool can guarantee passing every employer's ATS.</p>
+  <div class="field"><label>Paste your CV text</label><textarea id="atsIn" rows="9" placeholder="Paste your CV here…"></textarea></div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn btn-primary" onclick="AW.runATS(false)">Check My CV</button>
+  <button class="btn btn-ghost" onclick="AW.runATS(true)">Use My Current CV</button></div>
+  <div id="atsOut" style="margin-top:22px"></div></div>`;
+ if(aiTab==="matcher")body=`<div class="card"><h2>AI Job Description Matcher</h2>
+  <p class="muted">Paste a job description and compare it with your CV to find matched and missing keywords.</p>
+  <div class="field"><label>Job description</label><textarea id="matchJob" rows="7" placeholder="Paste the job advert here…"></textarea></div>
+  <div class="field"><label>Your CV text</label><textarea id="matchCV" rows="7" placeholder="Paste your CV, or load your current one below."></textarea></div>
+  <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn btn-primary" onclick="AW.runMatch()">Match My CV</button>
+  <button class="btn btn-ghost" onclick="AW.loadCVInto('matchCV')">Use My Current CV</button></div>
+  <div id="matchOut" style="margin-top:22px"></div></div>`;
+ return`<section class="section"><div class="wrap" style="max-width:900px">
+  <p class="eyebrow">AI Career Tools</p><h1 style="font-size:clamp(2rem,4vw,3rem)">AI CV Builder &amp; Career Assistant</h1>
+  <p class="lead">Generate a draft, improve your wording, check ATS readiness and match job descriptions — free.</p>
+  <div class="tabs" role="tablist">${tabs.map(([id,label])=>`<button class="chip ${aiTab===id?"active":""}" role="tab" aria-selected="${aiTab===id}" onclick="AW.setAiTab('${id}')">${label}</button>`).join("")}
+  <a class="chip" href="#cover-letter" style="text-decoration:none;color:inherit">Cover Letter Generator</a></div>
+  ${body}</div></section>`}
+function bindAI(){const f=$("#genForm");if(!f)return;
+ f.addEventListener("submit",async e=>{e.preventDefault();
+  const o={title:$("#genTitle").value.trim(),level:$("#genLevel").value,skills:$("#genSkills").value,
+   education:$("#genEdu").value.trim(),goals:$("#genGoals").value.trim()};
+  const cv=localAI.draft(o);
+  const summary=await aiAssist("summary",`Write a 3-line professional CV summary for a ${o.level} ${o.title}. Skills: ${o.skills}. Education: ${o.education}. Goals: ${o.goals}. Do not invent qualifications or numbers.`,()=>cv.summary);
+  cv.summary=summary;persistCV(cv);B=cv;toast("Your AI draft is ready — make it yours in the builder.");location.hash="#builder"})}
+
+function coverLetterPage(){const cv=currentCV();const letters=loadLetters();
+ return`<section class="section"><div class="wrap" style="max-width:900px">
+  <p class="eyebrow">Cover Letter</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Cover Letter Generator</h1>
+  <p class="lead">Create a tailored, editable cover letter in seconds — then save, download or print it.</p>
+  <div class="card"><form id="clForm"><div class="row2">
+   <div class="field"><label>Your name</label><input id="clName" value="${esc(cv?cv.personal.fullName:"")}" required></div>
+   <div class="field"><label>Job title you're applying for</label><input id="clTitle" value="${esc(cv?cv.personal.title:"")}" required></div></div>
+   <div class="field"><label>Company name</label><input id="clCompany" required placeholder="e.g. Bright Retail Group"></div>
+   <div class="field"><label>Job description (optional)</label><textarea id="clJob" rows="4" placeholder="Paste key requirements — we'll reflect your matching skills."></textarea></div>
+   <label class="check-row"><input type="checkbox" id="clUseCV" ${cv?"checked":""}> Use my current CV (${esc(cv?cv.name:"none yet")})</label>
+   <p style="margin-top:14px"><button class="btn btn-primary" type="submit">✦ Generate Cover Letter</button></p></form>
+   <div class="field"><label>Your cover letter (editable)</label><textarea id="clOut" rows="14" placeholder="Your letter will appear here."></textarea></div>
+   <div style="display:flex;gap:9px;flex-wrap:wrap">
+    <button class="btn btn-navy btn-sm" onclick="AW.saveLetter()">Save to My Cover Letters</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.downloadLetter()">⬇ Download .txt</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.printLetter()">Print</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.copyText('clOut')">Copy</button></div></div>
+  ${letters.length?`<h2 style="margin-top:40px">My Cover Letters</h2>${letters.map(l=>`<div class="doc-row">
+   <div><h3>${esc(l.title)}</h3><span class="muted">${new Date(l.updated).toLocaleDateString()}</span></div>
+   <div class="doc-actions"><button class="btn btn-ghost btn-sm" onclick="AW.openLetter('${l.id}')">Open</button>
+   <button class="btn btn-danger btn-sm" onclick="AW.deleteLetter('${l.id}')">Delete</button></div></div>`).join("")}`:""}
+ </div></section>`}
+function bindCoverLetter(){const f=$("#clForm");if(!f)return;
+ f.addEventListener("submit",async e=>{e.preventDefault();
+  const cv=currentCV(),useCV=$("#clUseCV").checked&&cv;
+  const o={name:$("#clName").value.trim(),title:$("#clTitle").value.trim(),company:$("#clCompany").value.trim(),
+   skills:useCV?[...cv.skills.technical,...cv.skills.soft]:[],summary:useCV?cv.summary:""};
+  const job=$("#clJob").value.trim();
+  $("#clOut").value=await aiAssist("cover-letter",
+   `Write a professional cover letter from ${o.name} applying for ${o.title} at ${o.company}. Skills: ${o.skills.join(", ")}. Summary: ${o.summary}. Job description: ${job.slice(0,1500)}. Do not invent qualifications.`,
+   ()=>localAI.coverLetter(o));
+  toast("Cover letter generated — edit it to sound like you.")})}
+
+/* ---------- dashboard, admin, static pages ---------- */
+function dashboardPage(){const s=session();const cvs=loadCVs(),letters=loadLetters(),favList=TEMPLATES.filter(t=>favs().includes(t.id));
+ const recent=[...cvs.map(c=>({name:c.name,when:c.updated,kind:"CV"})),...letters.map(l=>({name:l.title,when:l.updated,kind:"Cover letter"}))].sort((a,b)=>b.when-a.when).slice(0,5);
+ return`<section class="section"><div class="wrap">
+  <p class="eyebrow">Dashboard</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Welcome${s?", "+esc(s.name.split(" ")[0]):""} 👋</h1>
+  ${s?"":`<div class="notice info" style="margin-bottom:20px">You're browsing as a guest. <a href="#" onclick="AW.authModal('up');return false">Create a free account</a> to keep documents under your name in this browser.</div>`}
+  <div class="notice" style="margin-bottom:24px">Privacy note: your documents currently stay in this browser on this device until cloud accounts launch. Download PDF/DOCX backups of important CVs.</div>
+  <p><button class="btn btn-primary" onclick="AW.newCV()">+ Create New CV</button>
+  <a class="btn btn-ghost" href="#cover-letter">New Cover Letter</a> <a class="btn btn-ghost" href="#templates">Browse Templates</a></p>
+  <h2 style="margin-top:38px">My CVs (${cvs.length})</h2>
+  ${cvs.length?cvs.map(c=>`<div class="doc-row"><div><h3>${esc(c.name)}</h3>
+    <span class="muted">${esc(tplOf(c).name)} · Updated ${new Date(c.updated).toLocaleString()}</span></div>
+    <div class="doc-actions"><button class="btn btn-primary btn-sm" onclick="AW.openCV('${c.id}')">Open in Builder</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.renameCV('${c.id}')">Rename</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.duplicateCVById('${c.id}')">Duplicate</button>
+    <button class="btn btn-danger btn-sm" onclick="AW.deleteCVById('${c.id}')">Delete</button></div></div>`).join("")
+   :`<div class="card"><p class="muted">No CVs yet.</p><button class="btn btn-primary" onclick="AW.newCV()">Create your first CV</button></div>`}
+  <h2 style="margin-top:38px">My Cover Letters (${letters.length})</h2>
+  ${letters.length?letters.map(l=>`<div class="doc-row"><div><h3>${esc(l.title)}</h3><span class="muted">${new Date(l.updated).toLocaleString()}</span></div>
+    <div class="doc-actions"><a class="btn btn-ghost btn-sm" href="#cover-letter">Open</a>
+    <button class="btn btn-danger btn-sm" onclick="AW.deleteLetter('${l.id}')">Delete</button></div></div>`).join("")
+   :`<p class="muted">No cover letters yet. <a href="#cover-letter">Generate one</a>.</p>`}
+  <div class="grid grid-2" style="margin-top:38px">
+   <div class="card"><h3>Saved Templates</h3>${favList.length?favList.map(t=>`<div class="doc-row" style="margin-bottom:8px"><strong>${esc(t.name)}</strong>
+     <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use</button></div>`).join(""):`<p class="muted">Tap ♡ Save on any template to keep it here.</p>`}</div>
+   <div class="card"><h3>Recent Documents</h3>${recent.length?recent.map(r=>`<p><span class="badge gray">${r.kind}</span> ${esc(r.name)} <span class="muted">· ${new Date(r.when).toLocaleDateString()}</span></p>`).join(""):`<p class="muted">Nothing yet.</p>`}</div>
+   <div class="card"><h3>Subscription</h3><p><span class="badge">Free plan — active</span></p>
+    <p class="muted">Premium is coming soon (price to be announced). <a href="#pricing">Join the waitlist</a>.</p></div>
+   <div class="card"><h3>Account Settings</h3>
+    ${s?`<div class="field"><label>Display name</label><input id="acctName" value="${esc(s.name)}"></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.saveAccountName()">Save name</button>
+     <button class="btn btn-ghost btn-sm" onclick="AW.signOut()">Sign out</button>
+     <button class="btn btn-danger btn-sm" onclick="AW.deleteAccount()">Delete account &amp; my data</button></div>`
+    :`<p class="muted">Sign in to manage your account.</p><button class="btn btn-primary btn-sm" onclick="AW.authModal('in')">Sign In</button>`}
+   </div></div></div></section>`}
+
+let adminUnlocked=false;
+function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
+ if(!adminUnlocked)return`<section class="section"><div class="wrap" style="max-width:520px">
+  <p class="eyebrow">Admin</p><h1 style="font-size:2.2rem">${hasPass?"Admin sign-in":"Set up admin"}</h1>
+  <p class="muted">${hasPass?"Enter your admin passcode.":"First visit: choose an admin passcode for this browser. It is stored only as a hash."}
+  This is a local admin panel until the backend database is connected.</p>
+  <form id="adminGate"><div class="field"><label>Admin passcode</label><input id="adminPass" type="password" required minlength="6" autocomplete="current-password"></div>
+  <p class="form-msg" id="adminMsg" role="alert"></p>
+  <button class="btn btn-primary" type="submit">${hasPass?"Unlock Admin":"Set Passcode & Open Admin"}</button></form></div></section>`;
+ const users=store.get("aw_users",[]),wait=store.get("aw_waitlist",[]),news=store.get("aw_newsletter",[]),sup=store.get("aw_support",[]);
+ const allCVs=Object.keys(localStorage).filter(k=>k.startsWith("aw_cvs_")).reduce((n,k)=>n+store.get(k,[]).length,0);
+ const allLetters=Object.keys(localStorage).filter(k=>k.startsWith("aw_letters_")).reduce((n,k)=>n+store.get(k,[]).length,0);
+ const pricing=store.get("aw_pricing",{monthly:"",annual:"",currency:"$"}),hidden=hiddenTemplates();
+ return`<section class="section"><div class="wrap">
+  <p class="eyebrow">Admin</p><h1 style="font-size:2.4rem">Applywork Admin</h1>
+  <div class="notice" style="margin-bottom:22px">Local admin: these figures cover this browser only, until the backend database (Postgres) is connected. See README for production setup.</div>
+  <div class="stat-grid">
+   ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length]]
+     .map(([l,n])=>`<div class="card stat"><b>${n}</b>${l}</div>`).join("")}</div>
+  <div class="grid grid-2" style="margin-top:26px">
+   <div class="card"><h3>Template visibility</h3>
+    ${TEMPLATES.map(t=>`<label class="check-row" style="padding:5px 0"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)} <span class="badge gray">${esc(t.cat)}</span></label>`).join("")}</div>
+   <div class="card"><h3>Pricing editor (for Premium launch)</h3>
+    <p class="muted">Applywork is free at launch and no price is shown publicly. Set prices here only when Premium is ready — they then appear on the Pricing page with recurring terms and “checkout coming soon”.</p>
+    <div class="row3"><div class="field"><label>Currency</label><input id="prCur" value="${esc(pricing.currency||"$")}"></div>
+    <div class="field"><label>Monthly</label><input id="prMonthly" type="number" min="0" step="0.01" value="${esc(pricing.monthly||"")}"></div>
+    <div class="field"><label>Annual</label><input id="prAnnual" type="number" min="0" step="0.01" value="${esc(pricing.annual||"")}"></div></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="AW.savePricing()">Save pricing</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.clearPricing()">Clear (hide prices)</button></div>
+    <h3 style="margin-top:26px">Data</h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.exportData()">Export all local data (JSON)</button>
+    <button class="btn btn-danger btn-sm" onclick="AW.clearDemoData()">Clear demo data</button>
+    <button class="btn btn-ghost btn-sm" onclick="AW.lockAdmin()">Lock admin</button></div></div>
+  </div>
+  <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
+   ${wait.length?`<p>${wait.map(esc).join("<br>")}</p>`:'<p class="muted">No sign-ups yet.</p>'}</div>
+  <div class="card" style="margin-top:18px"><h3>Newsletter subscribers (${news.length})</h3>
+   ${news.length?`<p>${news.map(esc).join("<br>")}</p>`:'<p class="muted">No subscribers yet.</p>'}</div>
+  <div class="card" style="margin-top:18px"><h3>Support messages (${sup.length})</h3>
+   ${sup.length?sup.map(m=>`<p><strong>${esc(m.name)}</strong> (${esc(m.email)}) · ${new Date(m.when).toLocaleString()}<br>${esc(m.message)}</p>`).join("<hr>"):'<p class="muted">No messages yet.</p>'}</div>
+  <div class="card" style="margin-top:18px"><h3>Local users (${users.length})</h3>
+   ${users.length?`<table><tr><th>Name</th><th>Email</th><th>Joined</th></tr>${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${new Date(u.created).toLocaleDateString()}</td></tr>`).join("")}</table>`:'<p class="muted">No local accounts yet.</p>'}
+   <p class="muted" style="margin-top:12px">Content management: career articles live in <code>tools/build-pages.py</code> and publish as static pages; AI usage and payments activate with the production backend keys (see README).</p></div>
+ </div></section>`}
+function bindAdmin(){const f=$("#adminGate");if(!f)return;
+ f.addEventListener("submit",async e=>{e.preventDefault();const pass=$("#adminPass").value,hash=await sha256("admin:"+pass);
+  const existing=store.get("aw_admin_hash",null);
+  if(!existing){store.set("aw_admin_hash",hash);adminUnlocked=true;toast("Admin passcode set.");route()}
+  else if(hash===existing){adminUnlocked=true;route()}
+  else $("#adminMsg").textContent="Incorrect passcode."})}
+
+function privacyPage(){return`<section class="section"><div class="wrap prose">
+ <h1 style="font-size:2.4rem">Privacy Policy</h1><p class="muted">Applywork by KEDRE TECH · Last updated December 2026</p>
+ <h2>What we collect</h2><p>Applywork currently runs in your browser. CVs, cover letters, account details, waitlist and newsletter emails you enter are stored in your browser's local storage on your device — they are not uploaded to a server. Passwords are stored only as SHA-256 hashes.</p>
+ <h2>AI features</h2><p>Writing assistance works on your device by default. If the site operator enables a cloud AI provider, the text you submit for AI help is sent to that provider to generate a response. We instruct AI tools never to invent qualifications. Do not paste sensitive identifiers (such as national ID numbers) into AI tools.</p>
+ <h2>Your control</h2><p>You can delete individual documents in the dashboard, delete your account and its data from Account Settings, or clear this site's storage in your browser at any time. Download PDF/DOCX backups before clearing.</p>
+ <h2>Cookies &amp; local storage</h2><p>We use local storage to save your documents and preferences, and remember your cookie choice. We do not use advertising trackers.</p>
+ <h2>When cloud accounts launch</h2><p>This policy will be updated before any document is stored on our servers, covering encryption in transit (HTTPS), access control so only you can open your documents, retention, and deletion.</p>
+ <h2>Contact</h2><p>Questions about privacy: use the <a href="#support">support form</a> or contact KEDRE TECH via <a href="https://kedre.tech">kedre.tech</a>.</p>
+</div></section>`}
+function termsPage(){return`<section class="section"><div class="wrap prose">
+ <h1 style="font-size:2.4rem">Terms &amp; Conditions</h1><p class="muted">Applywork by KEDRE TECH · Last updated December 2026</p>
+ <h2>The service</h2><p>Applywork provides CV templates, a CV builder, cover letter tools and AI writing assistance. The Free plan is available at launch at no charge. A Premium plan may be offered later; its price and recurring terms will be shown clearly before any payment, and subscriptions will be cancellable.</p>
+ <h2>Your content</h2><p>Your CVs and letters belong to you. You are responsible for their accuracy — never claim qualifications, experience or achievements you do not have. AI suggestions are drafts for you to review and edit.</p>
+ <h2>No guarantees</h2><p>We design templates to be ATS-friendly and provide checking tools, but we cannot guarantee any CV will pass a particular employer's system or result in an interview or job.</p>
+ <h2>Acceptable use</h2><p>Do not use Applywork to create fraudulent documents, impersonate others, or abuse the service.</p>
+ <h2>Availability</h2><p>Documents currently stored in your browser are your responsibility to back up. The service is provided “as is” while in launch phase.</p>
+ <h2>Contact</h2><p>Questions: use the <a href="#support">support form</a>.</p>
+</div></section>`}
+function supportPage(){return`<section class="section"><div class="wrap" style="max-width:720px">
+ <p class="eyebrow">Support</p><h1 style="font-size:2.4rem">Contact &amp; support</h1>
+ <p class="lead">Tell us what's happening and we'll help. Messages are saved for the Applywork team; you can also reach KEDRE TECH via <a href="https://kedre.tech">kedre.tech</a>.</p>
+ <div class="card"><form id="supportForm">
+  <div class="row2"><div class="field"><label>Your name</label><input id="supName" required></div>
+  <div class="field"><label>Email</label><input id="supEmail" type="email" required></div></div>
+  <div class="field"><label>Message</label><textarea id="supMsg" rows="5" required></textarea></div>
+  <button class="btn btn-primary" type="submit">Send Message</button>
+  <p class="form-msg" id="supOut" role="status"></p></form></div></div></section>`}
+function bindSupport(){const f=$("#supportForm");if(!f)return;
+ f.addEventListener("submit",e=>{e.preventDefault();
+  const list=store.get("aw_support",[]);list.unshift({name:$("#supName").value.trim(),email:$("#supEmail").value.trim(),message:$("#supMsg").value.trim(),when:Date.now()});
+  store.set("aw_support",list);f.reset();
+  $("#supOut").innerHTML='Thanks — your message is saved. For urgent help, contact KEDRE TECH via <a href="https://kedre.tech">kedre.tech</a>.'})}
+
+/* ---------- actions (AW) ---------- */
+const AW={
+ closeModal,authModal,forgot,signOut,
+ setTplCat(c){tplFilter.cat=c;route()},setTplLevel(l){tplFilter.level=l;route()},
+ setTplQ(q){tplFilter.q=q;const pos=$(".filters .search");route();
+  const el=$(".filters .search");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}},
+ toggleFav(id,btn){let list=favs();const on=list.includes(id);
+  list=on?list.filter(x=>x!==id):[...list,id];store.set("aw_favs_"+ownerKey(),list);
+  toast(on?"Removed from saved templates.":"Template saved to your dashboard.");route()},
+ previewTemplate(id){const t=TEMPLATES.find(x=>x.id===id);const s=sampleCV();s.template=id;
+  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
+  <p class="muted">${esc(t.desc)} Preview uses sample content — your details will flow in.</p>
+  <div style="max-width:520px;margin:0 auto">${renderCV(s)}</div>
+  <p style="text-align:center;margin-top:18px"><button class="btn btn-primary" onclick="AW.useTemplate('${id}')">Use This Template</button></p>`,true)},
+ useTemplate(id){ensureCV();B.template=id;persistCV(B);closeModal();location.hash="#builder";if(currentRoute()==="builder")rerenderBuilder();
+  toast("Template applied — your content is preserved.")},
+ /* builder */
+ setBuilderView(v){builderView=v;rerenderBuilder()},
+ switchCV(id){const cv=loadCVs().find(c=>c.id===id);if(cv){B=cv;currentCVId=id;store.set("aw_current_"+ownerKey(),id);
+  history=[JSON.stringify(cv)];histIdx=0;rerenderBuilder()}},
+ newCV(templateId){const cv=blankCV(templateId);persistCV(cv);B=cv;history=[JSON.stringify(cv)];histIdx=0;
+  if(location.hash!=="#builder")location.hash="#builder";else rerenderBuilder();toast("New CV created.")},
+ openCV(id){currentCVId=id;store.set("aw_current_"+ownerKey(),id);B=loadCVs().find(c=>c.id===id);
+  history=[JSON.stringify(B)];histIdx=0;location.hash="#builder";if(currentRoute()==="builder")rerenderBuilder()},
+ renameCV(id){const list=loadCVs();const cv=list.find(c=>c.id===id);if(!cv)return;
+  openModal(`${modalHead("Rename CV")}<form id="renameForm"><div class="field"><label>CV name</label>
+   <input id="renameInput" value="${esc(cv.name)}" required></div>
+   <button class="btn btn-primary" type="submit">Save Name</button></form>`);
+  $("#renameForm").addEventListener("submit",e=>{e.preventDefault();cv.name=$("#renameInput").value.trim()||cv.name;
+   cv.updated=Date.now();saveCVs(list);closeModal();route();toast("CV renamed.")})},
+ duplicateCV(){AW.duplicateCVById(B.id)},
+ duplicateCVById(id){const src=loadCVs().find(c=>c.id===id);if(!src)return;
+  const copy=JSON.parse(JSON.stringify(src));copy.id=uid();copy.name=src.name+" (copy)";copy.updated=Date.now();
+  const list=loadCVs();list.unshift(copy);saveCVs(list);toast("CV duplicated.");route()},
+ deleteCV(){AW.deleteCVById(B.id)},
+ deleteCVById(id){const cv=loadCVs().find(c=>c.id===id);if(!cv)return;
+  openModal(`${modalHead("Delete this CV?")}<p>“${esc(cv.name)}” will be permanently deleted from this browser.</p>
+   <div style="display:flex;gap:9px"><button class="btn btn-danger" id="confirmDelete">Delete CV</button>
+   <button class="btn btn-ghost" onclick="AW.closeModal()">Keep it</button></div>`);
+  $("#confirmDelete").addEventListener("click",()=>{saveCVs(loadCVs().filter(c=>c.id!==id));
+   if(currentCVId===id){currentCVId=null;B=null}closeModal();toast("CV deleted.");route()})},
+ clearCV(){openModal(`${modalHead("Clear this CV?")}<p>All content in “${esc(B.name)}” will be removed. The document and template stay.</p>
+   <div style="display:flex;gap:9px"><button class="btn btn-danger" id="confirmClear">Clear CV</button>
+   <button class="btn btn-ghost" onclick="AW.closeModal()">Cancel</button></div>`);
+  $("#confirmClear").addEventListener("click",()=>{const fresh=blankCV(B.template);fresh.id=B.id;fresh.name=B.name;
+   B=fresh;persistCV(B);closeModal();rerenderBuilder();toast("CV cleared.")})},
+ loadSample(){const s=sampleCV();s.id=B.id;B=s;persistCV(B);rerenderBuilder();toast("Sample CV loaded — edit it to make it yours.")},
+ changeTemplate(id){B.template=id;markSaved();rerenderBuilder();toast("Template changed — all your content is preserved.")},
+ undo(){if(histIdx<=0)return;histIdx--;B=JSON.parse(history[histIdx]);persistCV(B);rerenderBuilder()},
+ redo(){if(histIdx>=history.length-1)return;histIdx++;B=JSON.parse(history[histIdx]);persistCV(B);rerenderBuilder()},
+ addExperience(){B.experience.push({id:uid(),title:"",company:"",location:"",start:"",end:"",current:false,responsibilities:"",achievements:""});markSaved();rerenderBuilder()},
+ addEducation(){B.education.push({id:uid(),institution:"",degree:"",field:"",location:"",start:"",end:"",details:""});markSaved();rerenderBuilder()},
+ removeEntry(kind,i){B[kind].splice(i,1);markSaved();rerenderBuilder()},
+ toggleSection(key,on){if(on&&!B.order.includes(key))B.order.push(key);
+  if(!on)B.order=B.order.filter(k=>k!==key);markSaved();rerenderBuilder()},
+ addExtra(key){B.extras[key].push({id:uid(),title:"",detail:""});markSaved();rerenderBuilder()},
+ removeExtra(key,i){B.extras[key].splice(i,1);markSaved();rerenderBuilder()},
+ moveSection(i,dir){const j=i+dir;if(j<0||j>=B.order.length)return;
+  [B.order[i],B.order[j]]=[B.order[j],B.order[i]];markSaved();rerenderBuilder()},
+ setDesign(key,value){B.design[key]=value;markSaved();rerenderBuilder()},
+ tagKey(e,kind){if(e.key!=="Enter"&&e.key!==",")return;e.preventDefault();
+  const v=e.target.value.trim();if(!v)return;if(!B.skills[kind].includes(v))B.skills[kind].push(v);
+  markSaved();rerenderBuilder();const input=$(`[data-tags="${kind}"] input`);if(input)input.focus()},
+ removeTag(kind,i){B.skills[kind].splice(i,1);markSaved();rerenderBuilder()},
+ addSkill(s){if(!B.skills.technical.includes(s))B.skills.technical.push(s);markSaved();rerenderBuilder()},
+ uploadPhoto(input){const file=input.files&&input.files[0];if(!file)return;
+  if(file.size>1500000){toast("Photo is large — please choose an image under 1.5 MB.");return}
+  const reader=new FileReader();reader.onload=()=>{B.personal.photo=reader.result;markSaved();rerenderBuilder();toast("Photo added.")};
+  reader.readAsDataURL(file)},
+ removePhoto(){B.personal.photo="";markSaved();rerenderBuilder()},
+ async aiSummary(){toast("Writing your summary…");
+  B.summary=await aiAssist("summary",
+   `Write a 3-4 line professional CV summary. Title: ${B.personal.title}. Skills: ${[...B.skills.technical,...B.skills.soft].join(", ")}. Experience: ${B.experience.map(e=>e.title+" at "+e.company).join("; ")}. Do not invent qualifications or numbers.`,
+   ()=>localAI.summary(B));
+  markSaved();rerenderBuilder();toast("Summary generated — edit it to sound like you.")},
+ async aiField(path,action){const text=getPath(B,path);
+  if(!text||!text.trim()){toast("Write something first, then let AI improve it.");return}
+  toast("Improving…");
+  const prompts={improve:"Rewrite these CV bullet points more strongly with action verbs, one per line",
+   achievements:"Turn these into achievement-focused CV bullets. Use [X]% placeholders instead of inventing numbers",
+   professional:"Rewrite this CV text in a polished professional tone, one point per line",
+   measurable:"Rewrite these CV bullets adding measurable impact placeholders like [X]% — never invent real numbers",
+   grammar:"Fix grammar and punctuation in this CV text, one point per line"};
+  const out=await aiAssist(action,`${prompts[action]}:\n${text}`,()=>localAI[action](text));
+  setPath(B,path,out);markSaved();rerenderBuilder();toast("Done — review the result before applying.")},
+ downloadPDF(){ensureCV();$("#printArea").innerHTML=renderCV(B,{fontSize:B.design.fontSize});
+  toast("Choose “Save as PDF” in the print dialog for a print-ready A4 file.");setTimeout(()=>window.print(),350)},
+ downloadDOCX(){ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=(B.personal.fullName||B.name||"Applywork-CV").replace(/[^\w -]+/g,"").trim().replace(/\s+/g,"-")+"-CV.docx";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Word document downloaded.")},
+ /* AI tools */
+ setAiTab(tab){aiTab=tab;route()},
+ async runImprove(){const text=$("#impIn").value;if(!text.trim()){toast("Paste some CV text first.");return}
+  $("#impOut").value=await aiAssist("improve",
+   `Improve this CV text: stronger action verbs, grammar fixes, professional tone, one point per line. Never invent qualifications or numbers:\n${text.slice(0,4000)}`,
+   ()=>localAI.improve(text));toast("Improved — copy it into your CV.")},
+ loadCVInto(id){const cv=currentCV();if(!cv){toast("No CV yet — create one in the builder.");return}
+  $("#"+id).value=cvPlainText(cv);toast("Loaded “"+cv.name+"”.")},
+ runATS(useCurrent){let text=$("#atsIn").value;
+  if(useCurrent){const cv=currentCV();if(!cv){toast("No CV yet — create one in the builder.");return}
+   text=cvPlainText(cv);$("#atsIn").value=text}
+  if(!text.trim()){toast("Paste your CV text first.");return}
+  const r=atsCheck(text);
+  $("#atsOut").innerHTML=`<div class="grid grid-2" style="align-items:start">
+   <div class="center"><div class="score-ring" style="background:conic-gradient(var(--teal) ${r.score*3.6}deg,#e2e8f0 0)">
+    <div style="background:#fff;width:104px;height:104px;border-radius:50%;display:grid;place-items:center"><div>${r.score}<small>/ 100 ATS score</small></div></div></div>
+    <p class="muted">${r.words} words · Guidance only — no CV can be guaranteed to pass every ATS.</p></div>
+   <div>${r.parts.map(p=>`<div class="score-row"><span>${esc(p.label)}</span>
+     <span class="meter"><i style="width:${p.max?Math.round(p.score/p.max*100):0}%"></i></span><span>${p.score}/${p.max}</span></div>`).join("")}
+    ${r.tips.length?`<h3 style="margin-top:16px">Improve these</h3><ul>${r.tips.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`
+     :`<p class="notice info" style="margin-top:16px">Strong structure. Tailor keywords to each job description for the best match.</p>`}
+   </div></div>`},
+ runMatch(){const job=$("#matchJob").value,cvText=$("#matchCV").value;
+  if(!job.trim()||!cvText.trim()){toast("Paste both the job description and your CV.");return}
+  const keys=keywordSet(job).slice(0,40),low=cvText.toLowerCase();
+  const matched=keys.filter(k=>low.includes(k)),missing=keys.filter(k=>!low.includes(k));
+  const pct=keys.length?Math.round(matched.length/keys.length*100):0;
+  $("#matchOut").innerHTML=`<div class="center"><div class="score-ring" style="background:conic-gradient(var(--blue) ${pct*3.6}deg,#e2e8f0 0)">
+   <div style="background:#fff;width:104px;height:104px;border-radius:50%;display:grid;place-items:center"><div>${pct}%<small>keyword alignment</small></div></div></div></div>
+   <h3>Matched keywords (${matched.length})</h3><div class="kw-cloud">${matched.map(k=>`<span class="kw">${esc(k)}</span>`).join("")||'<span class="muted">None yet.</span>'}</div>
+   <h3 style="margin-top:18px">Missing keywords (${missing.length})</h3><div class="kw-cloud">${missing.map(k=>`<span class="kw miss">${esc(k)}</span>`).join("")||'<span class="muted">Excellent coverage.</span>'}</div>
+   <p class="muted" style="margin-top:16px">Add missing keywords only where they honestly describe your skills and experience — in your summary, skills list and achievement bullets.</p>`},
+ copyText(id){const el=$("#"+id);if(!el||!el.value){toast("Nothing to copy yet.");return}
+  navigator.clipboard&&navigator.clipboard.writeText(el.value).then(()=>toast("Copied to clipboard."),()=>{el.select();document.execCommand("copy");toast("Copied.")})},
+ /* letters */
+ saveLetter(){const text=$("#clOut").value;if(!text.trim()){toast("Generate a letter first.");return}
+  const title=($("#clTitle").value.trim()||"Cover Letter")+" — "+($("#clCompany").value.trim()||"Company");
+  const letters=loadLetters();letters.unshift({id:uid(),title,text,updated:Date.now()});saveLetters(letters);
+  toast("Saved to My Cover Letters.");route()},
+ openLetter(id){const l=loadLetters().find(x=>x.id===id);if(l){$("#clOut").value=l.text;window.scrollTo(0,0);toast("Opened “"+l.title+"”.")}},
+ deleteLetter(id){saveLetters(loadLetters().filter(l=>l.id!==id));toast("Cover letter deleted.");route()},
+ downloadLetter(){const text=$("#clOut").value;if(!text.trim()){toast("Generate a letter first.");return}
+  download("cover-letter.txt",text)},
+ printLetter(){const text=$("#clOut").value;if(!text.trim()){toast("Generate a letter first.");return}
+  $("#printArea").innerHTML=`<div style="font-family:Georgia,serif;font-size:12pt;line-height:1.7;padding:20mm;white-space:pre-wrap">${esc(text)}</div>`;
+  setTimeout(()=>window.print(),200)},
+ /* account & admin */
+ saveAccountName(){const s=session();if(!s)return;const name=$("#acctName").value.trim();if(!name)return;
+  const users=store.get("aw_users",[]);const u=users.find(x=>x.email===s.email);if(u)u.name=name;
+  store.set("aw_users",users);store.set("aw_session",{name,email:s.email});updateAuthBtn();toast("Name saved.");route()},
+ deleteAccount(){const s=session();if(!s)return;
+  openModal(`${modalHead("Delete account & data?")}<p>This permanently deletes your local account, CVs, cover letters and saved templates in this browser.</p>
+   <div style="display:flex;gap:9px"><button class="btn btn-danger" id="confirmDelAcct">Delete Everything</button>
+   <button class="btn btn-ghost" onclick="AW.closeModal()">Cancel</button></div>`);
+  $("#confirmDelAcct").addEventListener("click",()=>{
+   store.set("aw_users",store.get("aw_users",[]).filter(u=>u.email!==s.email));
+   ["aw_cvs_","aw_letters_","aw_favs_","aw_current_"].forEach(p=>store.del(p+s.email));
+   store.del("aw_session");B=null;currentCVId=null;closeModal();updateAuthBtn();toast("Account and data deleted.");location.hash="#home";route()})},
+ toggleTemplateVisible(id,visible){let hidden=hiddenTemplates();
+  hidden=visible?hidden.filter(x=>x!==id):[...new Set([...hidden,id])];
+  store.set("aw_tpl_hidden",hidden);toast(visible?"Template shown in gallery.":"Template hidden from gallery.")},
+ savePricing(){const monthly=$("#prMonthly").value,annual=$("#prAnnual").value,currency=$("#prCur").value||"$";
+  if(!monthly){toast("Enter a monthly price, or clear pricing to keep prices hidden.");return}
+  store.set("aw_pricing",{monthly,annual,currency});toast("Pricing saved — it now shows on the Pricing page.")},
+ clearPricing(){store.del("aw_pricing");toast("Prices hidden. Premium shows as coming soon.");route()},
+ exportData(){const data={};Object.keys(localStorage).filter(k=>k.startsWith("aw_")&&!k.includes("hash"))
+   .forEach(k=>{try{data[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});
+  download("applywork-local-data.json",JSON.stringify(data,null,2),"application/json");toast("Local data exported.")},
+ clearDemoData(){openModal(`${modalHead("Clear demo data?")}<p>Waitlist, newsletter and support lists in this browser will be cleared. User CVs are kept.</p>
+   <div style="display:flex;gap:9px"><button class="btn btn-danger" id="confirmClearDemo">Clear Lists</button>
+   <button class="btn btn-ghost" onclick="AW.closeModal()">Cancel</button></div>`);
+  $("#confirmClearDemo").addEventListener("click",()=>{["aw_waitlist","aw_newsletter","aw_support"].forEach(k=>store.del(k));
+   closeModal();toast("Demo lists cleared.");route()})},
+ lockAdmin(){adminUnlocked=false;route()}
+};
+window.AW=AW;
+
+/* ---------- router & init ---------- */
+const ROUTES={home:homePage,templates:templatesPage,examples:examplesPage,"cover-letter":coverLetterPage,
+ ai:aiPage,advice:advicePage,pricing:pricingPage,builder:builderPage,dashboard:dashboardPage,
+ admin:adminPage,privacy:privacyPage,terms:termsPage,support:supportPage};
+const TITLES={home:"Applywork — Free CV Maker & AI Resume Builder",templates:"CV Templates — Applywork",
+ examples:"CV Examples by Profession — Applywork","cover-letter":"Cover Letter Generator — Applywork",
+ ai:"AI CV Builder & Career Tools — Applywork",advice:"Career Advice & CV Guides — Applywork",
+ pricing:"Pricing — Applywork",builder:"CV Builder — Applywork",dashboard:"My Dashboard — Applywork",
+ admin:"Admin — Applywork",privacy:"Privacy Policy — Applywork",terms:"Terms & Conditions — Applywork",
+ support:"Contact & Support — Applywork"};
+function currentRoute(){const h=(location.hash||"#home").replace("#","").split("?")[0];return ROUTES[h]?h:"home"}
+function route(){const r=currentRoute();
+ $("#app").innerHTML=ROUTES[r]();document.title=TITLES[r];
+ $$(".main-nav a").forEach(a=>a.classList.toggle("active",a.dataset.route===r));
+ $("#mainNav").classList.remove("open");$("#navToggle").setAttribute("aria-expanded","false");
+ if(r==="builder")bindBuilder();if(r==="ai")bindAI();if(r==="cover-letter")bindCoverLetter();
+ if(r==="admin")bindAdmin();if(r==="support")bindSupport();
+ bindWaitlist();window.scrollTo(0,0)}
+window.addEventListener("hashchange",route);
+document.addEventListener("DOMContentLoaded",()=>{
+ $("#year").textContent=new Date().getFullYear();updateAuthBtn();
+ $("#authBtn").addEventListener("click",()=>authModal("in"));
+ $("#navToggle").addEventListener("click",()=>{const nav=$("#mainNav"),open=nav.classList.toggle("open");
+  $("#navToggle").setAttribute("aria-expanded",String(open))});
+ $("#newsletterForm").addEventListener("submit",e=>{e.preventDefault();
+  const email=$("#newsletterEmail").value.trim().toLowerCase();
+  const list=store.get("aw_newsletter",[]);if(!list.includes(email))list.push(email);
+  store.set("aw_newsletter",list);e.target.reset();
+  $("#newsletterMsg").textContent="Subscribed — career tips coming your way."});
+ if(!store.get("aw_cookie",null))$("#cookieBar").hidden=false;
+ $("#cookieAccept").addEventListener("click",()=>{store.set("aw_cookie","accepted");$("#cookieBar").hidden=true});
+ $("#cookieDecline").addEventListener("click",()=>{store.set("aw_cookie","declined");$("#cookieBar").hidden=true});
+ route()});
