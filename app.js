@@ -377,7 +377,7 @@ function authModal(mode){mode=mode||"in";const s=session();
   else{const u=users.find(u=>u.email===email);
    if(!u||u.hash!==hash){msg.textContent="Email or password not recognised in this browser.";return}
    store.set("aw_session",{name:u.name,email});toast("Welcome back, "+u.name.split(" ")[0]+"!")}
-  currentCVId=store.get("aw_current_"+ownerKey(),null);closeModal();updateAuthBtn();route()})};AW.googleSignIn()
+  currentCVId=store.get("aw_current_"+ownerKey(),null);closeModal();updateAuthBtn();route()});AW.googleSignIn()}
 function forgot(){openModal(`${modalHead("Password recovery")}
  <p>Cloud password recovery by email launches with cloud accounts. For now, accounts live in this browser — if you cannot sign in, you can keep building as a guest and create a new local account; your guest CVs stay available.</p>
  <button class="btn btn-primary" onclick="AW.authModal('up')">Create a new local account</button>`)}
