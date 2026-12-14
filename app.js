@@ -825,6 +825,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
   <div class="stat-grid">
    ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length]]
      .map(([l,n])=>`<div class="card stat"><b>${n}</b>${l}</div>`).join("")}</div>
+  <div class="card" style="margin-top:26px"><h3>💬 Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
   <div class="grid grid-2" style="margin-top:26px">
    <div class="card"><h3>Template visibility</h3>
     ${TEMPLATES.map(t=>`<label class="check-row" style="padding:5px 0"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)} <span class="badge gray">${esc(t.cat)}</span></label>`).join("")}</div>
