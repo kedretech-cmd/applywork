@@ -313,3 +313,9 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
 .tpl-yellowcurve .cv-side{background:#171717;border-radius:0 0 5em 0}.tpl-yellowcurve .cv-photo{border-radius:0 0 3em 0;width:21cqw;height:21cqw;filter:grayscale(.4)}
 .tpl-charcoalportrait .cv-side{background:#27272a}.tpl-charcoalportrait .cv-photo{filter:grayscale(1);border-radius:0;width:21cqw;height:24cqw}.tpl-charcoalportrait .cv-maincol .cv-h{color:#18181b;border-color:#27272a}
 .badge.premium{background:linear-gradient(135deg,#f59e0b,#facc15);color:#451a03;border-color:#f59e0b}
+/* azure/emerald clipping fixes */
+.tpl-azure{background:linear-gradient(160deg,#075985 0 11%,#0ea5e9 11% 14%,#f1f5f9 14% 42%,#fff 42%)}
+.tpl-azure .cv-photo{width:15cqw;height:15cqw}
+.tpl-azure .cv-side{padding-top:16%}
+.tpl-emerald .cv-photo{transform:rotate(45deg) scale(.7)}
+.tpl-emerald .cv-item-sub,.tpl-emerald .cv-dates{color:#d1fae5}
