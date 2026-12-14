@@ -320,6 +320,8 @@ const payDetails=()=>store.get("aw_paydetails",{priceEtb:"1,500",priceUsdt:"10",
 const isPremiumTpl=cv=>!!tplOf(cv).premium;
 const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
 const premiumName=()=>{const s=session();return s?store.get("aw_premium_name_"+s.email,""):""};
+async function nameFixCodeFor(email,name){const h=await sha256("applywork-name-fix-v1:"+email.trim().toLowerCase()+":"+name.trim().toLowerCase().replace(/\s+/g," "));
+ return ("FIX-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
 async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
  return ("AW-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
 function premiumNameLockModal(){openModal(`${modalHead("🔒 Real full name")}
@@ -648,7 +650,7 @@ function builderPage(){ensureCV();if(premiumUnlocked()&&premiumName()&&B.persona
 
    <div class="form-section"><h3>1 · Personal Information</h3>
     <div class="row2">${premiumUnlocked()&&premiumName()
-   ?`<div class="field"><label>Full name 🔒</label><input value="${esc(premiumName())}" readonly title="Premium name — cannot be changed"><small class="muted">Premium ስም ተቆልፏል — መቀየር አይቻልም።</small></div>`
+   ?`<div class="field"><label>Full name 🔒</label><input value="${esc(premiumName())}" readonly title="Premium name — cannot be changed"><small class="muted">Premium ስም ተቆልፏል — መቀየር አይቻልም። ስም ተሳስቷል? <a href="#" onclick="AW.applyNameFix();return false">Admin correction code አስገባ</a></small></div>`
    :field("Full name","personal.fullName",p.fullName,'autocomplete="name"')}${field("Professional title","personal.title",p.title,'placeholder="e.g. Software Developer"')}</div>
     <div class="row2">${field("Email address","personal.email",p.email,'type="email"')}${field("Phone number","personal.phone",p.phone,'type="tel"')}</div>
     ${field("City & country","personal.location",p.location,'placeholder="Addis Ababa, Ethiopia"')}
@@ -875,7 +877,13 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
    <div class="field"><label>Customer real full name</label><p class="muted" style="margin:8px 0">Customerው ራሱ unlock ሲያደርግ እውነተኛ ሙሉ ስሙን አንድ ጊዜ ያስገባል — ከዛ ስሙ ተቆልፎ መቀየር አይችልም። አንተ code ብቻ ላክለት።</p></div>
  <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
-   <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button></div>
+   <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button>
+   <h3 style="margin-top:26px">Fix customer real name (ስም ማስተካከያ)</h3>
+   <p class="muted">Customer ስሙን ተሳስቶ ከጻፈ፣ ትክክለኛውን ስም እዚህ አስገብተህ correction code ፍጠርለት። Codeውን በchat ላክለት — እሱ builder ውስጥ አስገብቶ ስሙ ይስተካከላል።</p>
+   <div class="row2"><div class="field"><label>Customer email</label><input id="fixEmail" type="email"></div>
+   <div class="field"><label>Correct real full name</label><input id="fixName"></div></div>
+   <p id="fixOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p>
+   <button class="btn btn-primary btn-sm" onclick="AW.genNameFix()">Generate correction code</button></div>
   <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
    ${wait.length?`<p>${wait.map(esc).join("<br>")}</p>`:'<p class="muted">No sign-ups yet.</p>'}</div>
   <div class="card" style="margin-top:18px"><h3>Newsletter subscribers (${news.length})</h3>
@@ -1069,6 +1077,16 @@ const AW={
   telebirr:$("#payTelebirr").value,telebirrName:$("#payTelebirrName").value,cbe:$("#payCbe").value,cbeName:$("#payCbeName").value,
   usdt:$("#payUsdtAddr").value,usdtNetwork:$("#payUsdtNet").value});
   store.set("aw_google_client_id",$("#googleClientId").value.trim());toast("Payment details saved.")},
+ async genNameFix(){const email=($("#fixEmail").value||"").trim(),name=($("#fixName").value||"").trim();
+  if(!email||name.split(" ").length<2){$("#fixOut").textContent="Email እና ትክክለኛ ሙሉ ስም አስገባ።";return}
+  $("#fixOut").textContent=await nameFixCodeFor(email,name)},
+ async applyNameFix(){const s=session();if(!s)return;
+  const name=prompt("ትክክለኛ ሙሉ ስምዎን ያስገቡ (admin የሰጠዎት):");if(!name)return;
+  const code=prompt("Admin correction code ያስገቡ (FIX-XXXX-XXXX-XXXX):");if(!code)return;
+  const expected=await nameFixCodeFor(s.email,name);
+  if(code.trim().toUpperCase()===expected){store.set("aw_premium_name_"+s.email,name.trim().replace(/\s+/g," "));
+   ensureCV();B.personal.fullName=name.trim();persistCV(B);toast("ስምዎ ተስተካክሏል: "+name);rerenderBuilder()}
+  else toast("Codeው ትክክል አይደለም — adminን በchat ይጠይቁ።")},
  async genUnlockCode(){const email=($("#unlockEmail").value||"").trim();
   if(!email){toast("Customer email ያስገቡ።");return}
   $("#unlockOut").textContent=await unlockCodeFor(email)},
