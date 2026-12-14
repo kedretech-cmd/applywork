@@ -41,3 +41,11 @@ async function awSendChat(){const input=document.querySelector("#chatInput");con
  await fs.setDoc(fs.doc(db,"chats",awChat.chatId),{email:s?s.email:awChat.chatId,name:s?s.name:"Guest",updated:Date.now()},{merge:true});
  await fs.addDoc(fs.collection(db,"chats",awChat.chatId,"messages"),
   {text,from:awChat.admin?"admin":"user",when:Date.now()})}
+
+async function awLoadTplSettings(){try{const db=await awChatInit();if(!db)return;
+ const snap=await awChat.fs.getDoc(awChat.fs.doc(db,"chats","__settings__"));
+ if(snap.exists()&&snap.data().tplPremium){localStorage.setItem("aw_tpl_premium",JSON.stringify(snap.data().tplPremium));
+  if(typeof route==="function")route()}}catch(e){}}
+async function awSaveTplSettings(map){try{const db=await awChatInit();if(!db)return;
+ await awChat.fs.setDoc(awChat.fs.doc(db,"chats","__settings__"),{tplPremium:map,updated:Date.now()},{merge:true})}catch(e){}}
+document.addEventListener("DOMContentLoaded",()=>setTimeout(awLoadTplSettings,800));

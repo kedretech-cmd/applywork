@@ -852,7 +852,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
     ${TEMPLATES.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)">
      <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)}</label>
      <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium":"Free"}</button></div>`).join("")}
-    <p class="muted" style="margin-top:10px">★ Premium / Free button ነክተህ template premium ወይም free ማድረግ ትችላለህ። ማሳሰቢያ: ይህ ለውጥ አሁን በዚህ browser ብቻ ይሠራል — ለሁሉም customer እንዲሆን ንገረኝ፣ code ውስጥ እቀይረዋለሁ።</p></div>
+    <p class="muted" style="margin-top:10px">★ Premium / Free button ነክተህ template premium ወይም free ማድረግ ትችላለህ። ለውጡ ለሁሉም customer ይሠራል።</p></div>
    <div class="card"><h3>Pricing editor (legacy)</h3>
     <p class="muted">Premium is live as a one-time $10 / 1,500 ብር payment, set in the Premium payment settings below. This older monthly/annual editor is kept for reference only.</p>
     <div class="row3"><div class="field"><label>Currency</label><input id="prCur" value="${esc(pricing.currency||"$")}"></div>
@@ -1159,7 +1159,7 @@ const AW={
    ["aw_cvs_","aw_letters_","aw_favs_","aw_current_"].forEach(p=>store.del(p+s.email));
    store.del("aw_session");B=null;currentCVId=null;closeModal();updateAuthBtn();toast("Account and data deleted.");location.hash="#home";route()})},
  toggleTemplatePremium(id){const o=tplPremiumOverrides();const t=TEMPLATES.find(x=>x.id===id);
-  o[id]=!isTplPremium(t);store.set("aw_tpl_premium",o);
+  o[id]=!isTplPremium(t);store.set("aw_tpl_premium",o);if(window.awSaveTplSettings)awSaveTplSettings(o);
   toast(t.name+(o[id]?" → ★ Premium":" → Free"));route()},
  toggleTemplateVisible(id,visible){let hidden=hiddenTemplates();
   hidden=visible?hidden.filter(x=>x!==id):[...new Set([...hidden,id])];
