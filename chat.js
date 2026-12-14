@@ -22,9 +22,10 @@ async function awOpenChat(admin=false){awChat.admin=admin;
  const fs=awChat.fs;
  if(admin){const snap=await fs.getDocs(fs.collection(db,"chats"));
   const list=document.querySelector("#chatList");
+  const docs=[...snap.docs].sort((a,b)=>(b.data().updated||0)-(a.data().updated||0));
   list.innerHTML=snap.empty?'<p class="muted">No customer chats yet.</p>':
-   [...snap.docs].map(d=>`<button class="chip" onclick="AW.openAdminChat('${d.id}')">${esc(d.data().email||d.id)}</button>`).join(" ");
-  if(!snap.empty)awListenChat(snap.docs[0].id);
+   docs.map(d=>{const u=d.data();return `<button class="btn btn-ghost" style="display:flex;justify-content:space-between;width:100%;margin-bottom:8px;text-align:left" onclick="AW.openAdminChat('${d.id}')"><span><strong>${esc(u.name||"Guest")}</strong><br><small class="muted">${esc(u.email||d.id)}</small></span><span>Reply ›</span></button>`}).join("");
+  if(docs.length)awListenChat(docs[0].id);
  }else awListenChat(awChatId())}
 function awListenChat(chatId){awChat.chatId=chatId;const fs=awChat.fs,db=awChat.db;
  if(awChat.unsub)awChat.unsub();
@@ -37,6 +38,6 @@ function awListenChat(chatId){awChat.chatId=chatId;const fs=awChat.fs,db=awChat.
 async function awSendChat(){const input=document.querySelector("#chatInput");const text=(input.value||"").trim();
  if(!text||!awChat.db||!awChat.chatId)return;input.value="";
  const fs=awChat.fs,db=awChat.db,s=session();
- await fs.setDoc(fs.doc(db,"chats",awChat.chatId),{email:s?s.email:awChat.chatId,updated:Date.now()},{merge:true});
+ await fs.setDoc(fs.doc(db,"chats",awChat.chatId),{email:s?s.email:awChat.chatId,name:s?s.name:"Guest",updated:Date.now()},{merge:true});
  await fs.addDoc(fs.collection(db,"chats",awChat.chatId,"messages"),
   {text,from:awChat.admin?"admin":"user",when:Date.now()})}
