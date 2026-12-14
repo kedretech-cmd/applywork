@@ -357,3 +357,5 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
 .tpl-azure .cv-side .cv-h{color:#fff}
 .tpl-sageforest .cv-maincol .cv-item-sub,.tpl-sageforest .cv-maincol .cv-dates{color:#bbf7d0}
 .tpl-violet .cv-maincol .cv-item-sub,.tpl-violet .cv-maincol .cv-dates{color:#ddd6fe}
+.cv-doc[class*="tpl-"].layout-sidebar .cv-initials{display:grid;place-items:center;line-height:1}
+.tpl-emerald .cv-photo{transform:none;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border:none;border-radius:0}
