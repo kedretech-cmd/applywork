@@ -334,10 +334,7 @@ function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return 
  <div class="card" style="margin:12px 0"><h3>3 · Binance USDT (${esc(d.usdtNetwork||"TRC20")})</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="word-break:break-all;cursor:pointer" title="Tap to copy" onclick="AW.copyAccount('${esc(d.usdt)}',this)">${d.usdt?esc(d.usdt):"USDT address በTelegram ይጠይቁ @kedres"}</span>${d.usdt?`<button class="btn btn-ghost btn-sm" style="flex:none" onclick="AW.copyAccount('${esc(d.usdt)}',this)">Copy</button>`:""}</p></div>
  <div class="card" style="margin:12px 0;background:#f0f9ff"><h3>💬 Chat with Admin</h3>
  <p>ከከፈሉ በኋላ screenshot ወይም transaction ID እዚህ chat ላይ ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
- <div style="display:flex;gap:10px;flex-wrap:wrap">
-  <a class="btn btn-primary" href="https://t.me/kedres" target="_blank" rel="noopener">✈ Telegram Chat</a>
-  <a class="btn" style="background:#25d366;color:#fff" href="https://wa.me/251908195656?text=${encodeURIComponent("ሰላም፣ ለApplywork Premium ከፍያለሁ። Screenshot እልካለሁ።")}" target="_blank" rel="noopener">WhatsApp Chat</a>
- </div></div>
+ <button class="btn btn-primary" style="width:100%" onclick="AW.openChat()">💬 Open Chat with Admin</button></div>
  <div class="field"><label>Unlock code</label><input id="unlockCode" placeholder="AW-XXXX-XXXX-XXXX" autocomplete="off"></div>
  <p class="form-msg" id="unlockMsg" role="alert"></p>
  <button class="btn btn-primary" style="width:100%" onclick="AW.redeemUnlock()">Unlock Premium Download</button>
@@ -856,7 +853,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <div class="field"><label>Binance USDT address</label><input id="payUsdtAddr" value="${esc(d.usdt)}"></div>
    <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com"))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
    <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
-   <h3 style="margin-top:26px">Generate customer unlock code</h3>
+   <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 style="margin-top:26px">Generate customer unlock code</h3>
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
    <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
    <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button></div>
@@ -1019,6 +1016,9 @@ const AW={
   if(window.google&&google.accounts)start();
   else{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
    sc.onerror=()=>toast("Google sign-in could not load — check connection.");document.head.appendChild(sc)}},
+ openChat(){awOpenChat(false)},
+ openAdminChat(id){awListenChat(id)},
+ sendChat(){awSendChat()},
  copyAccount(txt,btn){const done=()=>{toast('Copied \u2713 '+txt);
    if(btn&&btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied \u2713';setTimeout(()=>btn.textContent=o,1800)}};
   const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
