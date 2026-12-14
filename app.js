@@ -115,7 +115,9 @@ const loadLetters=()=>store.get("aw_letters_"+ownerKey(),[]);
 const saveLetters=list=>store.set("aw_letters_"+ownerKey(),list);
 const favs=()=>store.get("aw_favs_"+ownerKey(),[]);
 const hiddenTemplates=()=>store.get("aw_tpl_hidden",[]);
-const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id)).slice().sort((a,b)=>(b.premium?1:0)-(a.premium?1:0));
+const tplPremiumOverrides=()=>store.get("aw_tpl_premium",{});
+const isTplPremium=t=>{const o=tplPremiumOverrides();return t.id in o?!!o[t.id]:!!t.premium};
+const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id)).slice().sort((a,b)=>(isTplPremium(b)?1:0)-(isTplPremium(a)?1:0));
 let currentCVId=store.get("aw_current_"+ownerKey(),null);
 function currentCV(){const list=loadCVs();return list.find(c=>c.id===currentCVId)||list[0]||null}
 function persistCV(cv){cv.updated=Date.now();const list=loadCVs();const i=list.findIndex(c=>c.id===cv.id);if(i>=0)list[i]=cv;else list.unshift(cv);saveCVs(list);currentCVId=cv.id;store.set("aw_current_"+ownerKey(),cv.id)}
@@ -317,7 +319,7 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
 
 /* ---------- Premium manual payment (Telebirr / CBE / Binance USDT) ---------- */
 const payDetails=()=>store.get("aw_paydetails",{priceEtb:"1,500",priceUsdt:"10",telebirr:"0982923434",telebirrName:"Kedre",cbe:"1000189574804",cbeName:"Kedre Seman",usdt:"TLwB2hgehcmrNLysWUgdoF6J8om9xeEkUG",usdtNetwork:"TRC20"});
-const isPremiumTpl=cv=>!!tplOf(cv).premium;
+const isPremiumTpl=cv=>isTplPremium(tplOf(cv));
 const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
 const premiumName=()=>{const s=session();return s?store.get("aw_premium_name_"+s.email,""):""};
 async function nameFixCodeFor(email,name){const h=await sha256("applywork-name-fix-v1:"+email.trim().toLowerCase()+":"+name.trim().toLowerCase().replace(/\s+/g," "));
@@ -410,14 +412,14 @@ function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.sp
 function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFav=favs().includes(t.id);
  return`<article class="card tpl-card"><div class="tpl-preview">${renderCV(sample)}</div>
  <div class="tpl-meta"><h3>${esc(t.name)}</h3>
- ${t.premium?'<span class="badge premium">★ Premium</span> ':""}<span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
+ ${isTplPremium(t)?'<span class="badge premium">★ Premium</span> ':'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
  <p class="muted">${esc(t.desc)}</p>
  <div class="tpl-actions"><button class="btn btn-ghost btn-sm" onclick="AW.previewTemplate('${t.id}')">Preview</button>
  <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use This Template</button>
  <button class="fav-btn ${isFav?"on":""}" onclick="AW.toggleFav('${t.id}',this)" aria-label="Save ${esc(t.name)} to favourites" aria-pressed="${isFav}">${isFav?"♥ Saved":"♡ Save"}</button></div></div></article>`}
 function faqHTML(items){return`<div class="faq">${items.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("")}</div>`}
 const FAQS=[
- ["Is Applywork really free?","Yes. Applywork launches free: the CV builder, templates, AI writing help, cover letter generator, ATS checker and PDF/DOCX downloads are free to use. A Premium plan with advanced features is planned for later — its price is to be announced, and nothing will ever be charged without clear terms shown first."],
+ ["Is Applywork really free?","Yes — the CV builder, free templates, AI writing help, cover letter generator, ATS checker and PDF/DOCX downloads are free to use. Premium (exclusive templates and advanced features) is a one-time $10 payment — 1,500 ብር via Telebirr or CBE, or 10 USDT. There is no subscription and nothing is charged without you choosing to pay."],
  ["Will my CV pass ATS screening?","Our ATS-friendly templates use clear headings, standard section names and clean single-column or well-structured layouts that applicant tracking systems parse reliably. No tool can guarantee passing every ATS, because each employer configures theirs differently — use our ATS checker and job matcher to tailor keywords honestly to each role."],
  ["Can I download my CV as PDF and Word?","Yes. Download a print-ready A4 PDF, or a real .docx file you can keep editing in Microsoft Word, Google Docs or LibreOffice. Both preserve your content and structure."],
  ["Does the AI invent experience for me?","No. Applywork's writing help rewrites and strengthens what you provide and suggests skills for your profession. Where a number would help, it leaves a placeholder like [X]% for you to replace with your real figure."],
@@ -510,7 +512,7 @@ function homePage(){const sample=sampleCV();
 
  <section class="section soft"><div class="wrap center"><p class="eyebrow">Pricing</p>
   <h2>Free to build. Premium when you're ready.</h2>
-  <p class="lead">Applywork is free at launch. Premium is coming later — join the waitlist to hear first.</p>
+  <p class="lead">Build and download free. Premium is a one-time $10 (1,500 ብር) — no subscription, pay once and it is yours.</p>
   <div style="margin-top:32px;text-align:left">${pricingCards()}</div></div></section>
 
  <section class="section"><div class="wrap" style="max-width:820px"><p class="eyebrow center">FAQ</p>
@@ -559,13 +561,13 @@ function advicePage(){return`<section class="section"><div class="wrap">
 
 function pricingPage(){return`<section class="section"><div class="wrap center">
  <p class="eyebrow">Pricing</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Simple, honest pricing</h1>
- <p class="lead">Applywork is free at launch — build, improve and download your CV at no cost. Premium is coming later; its price is to be announced and will always be shown clearly before any payment.</p>
+ <p class="lead">Build, improve and download your CV free. Premium is a one-time $10 payment (1,500 ብር via Telebirr or CBE, or 10 USDT via Binance) — no subscription, no recurring charges.</p>
  <div style="margin-top:36px;text-align:left">${pricingCards()}</div>
  <div style="max-width:820px;margin:52px auto 0;text-align:left"><h2 class="center">Pricing questions</h2>
  ${faqHTML([FAQS[0],
-  ["Will I be charged for joining the waitlist?","No. The waitlist is only an email list so we can tell you when Premium launches. No card is requested and nothing is charged."],
-  ["What happens to my CVs if Premium launches?","Your existing CVs remain yours. Free features stay free; Premium adds extras such as exclusive templates and cloud sync."],
-  ["Can I cancel Premium later?","Yes. When Premium launches it will be a clearly labelled recurring subscription you can cancel anytime before renewal, with billing managed from your account."]])}
+  ["How do I pay for Premium?","Choose a ★ Premium template and tap Download, or chat with admin using the 💬 button. Pay 1,500 ብር via Telebirr or CBE, or 10 USDT via Binance, send your screenshot or transaction ID in the chat, and admin unlocks Premium for your account."],
+  ["What happens to my CVs if I buy Premium?","Your existing CVs remain yours and stay editable. Free features stay free; Premium adds exclusive templates and advanced features to the same account."],
+  ["Is Premium a subscription?","No. Premium is a one-time payment — there is no recurring charge and nothing to cancel."]])}
  </div></div></section>`}
 
 /* ---------- CV builder ---------- */
@@ -816,7 +818,7 @@ function dashboardPage(){const s=session();const cvs=loadCVs(),letters=loadLette
      <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use</button></div>`).join(""):`<p class="muted">Tap ♡ Save on any template to keep it here.</p>`}</div>
    <div class="card"><h3>Recent Documents</h3>${recent.length?recent.map(r=>`<p><span class="badge gray">${r.kind}</span> ${esc(r.name)} <span class="muted">· ${new Date(r.when).toLocaleDateString()}</span></p>`).join(""):`<p class="muted">Nothing yet.</p>`}</div>
    <div class="card"><h3>Subscription</h3><p><span class="badge">Free plan — active</span></p>
-    <p class="muted">Premium is coming soon (price to be announced). <a href="#pricing">Join the waitlist</a>.</p></div>
+    ${premiumUnlocked()?'<p class="muted">★ Premium is active on this account.</p>':'<p class="muted">Premium is a one-time $10 (1,500 ብር / 10 USDT). <a href="#pricing">See Premium</a>.</p>'}</div>
    <div class="card"><h3>Account Settings</h3>
     ${s?`<div class="field"><label>Display name</label><input id="acctName" value="${esc(s.name)}"></div>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.saveAccountName()">Save name</button>
@@ -847,9 +849,12 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
   <div class="card" style="margin-top:26px"><h3>💬 Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
   <div class="grid grid-2" style="margin-top:26px">
    <div class="card"><h3>Template visibility</h3>
-    ${TEMPLATES.map(t=>`<label class="check-row" style="padding:5px 0"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)} <span class="badge gray">${esc(t.cat)}</span></label>`).join("")}</div>
-   <div class="card"><h3>Pricing editor (for Premium launch)</h3>
-    <p class="muted">Applywork is free at launch and no price is shown publicly. Set prices here only when Premium is ready — they then appear on the Pricing page with recurring terms and “checkout coming soon”.</p>
+    ${TEMPLATES.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)">
+     <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)}</label>
+     <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium":"Free"}</button></div>`).join("")}
+    <p class="muted" style="margin-top:10px">★ Premium / Free button ነክተህ template premium ወይም free ማድረግ ትችላለህ። ማሳሰቢያ: ይህ ለውጥ አሁን በዚህ browser ብቻ ይሠራል — ለሁሉም customer እንዲሆን ንገረኝ፣ code ውስጥ እቀይረዋለሁ።</p></div>
+   <div class="card"><h3>Pricing editor (legacy)</h3>
+    <p class="muted">Premium is live as a one-time $10 / 1,500 ብር payment, set in the Premium payment settings below. This older monthly/annual editor is kept for reference only.</p>
     <div class="row3"><div class="field"><label>Currency</label><input id="prCur" value="${esc(pricing.currency||"$")}"></div>
     <div class="field"><label>Monthly</label><input id="prMonthly" type="number" min="0" step="0.01" value="${esc(pricing.monthly||"")}"></div>
     <div class="field"><label>Annual</label><input id="prAnnual" type="number" min="0" step="0.01" value="${esc(pricing.annual||"")}"></div></div>
@@ -912,7 +917,7 @@ function privacyPage(){return`<section class="section"><div class="wrap prose">
 </div></section>`}
 function termsPage(){return`<section class="section"><div class="wrap prose">
  <h1 style="font-size:2.4rem">Terms &amp; Conditions</h1><p class="muted">Applywork by KEDRE TECH · Last updated December 2026</p>
- <h2>The service</h2><p>Applywork provides CV templates, a CV builder, cover letter tools and AI writing assistance. The Free plan is available at launch at no charge. A Premium plan may be offered later; its price and recurring terms will be shown clearly before any payment, and subscriptions will be cancellable.</p>
+ <h2>The service</h2><p>Applywork provides CV templates, a CV builder, cover letter tools and AI writing assistance. The Free plan is available at no charge. Premium is offered as a one-time payment (currently $10 / 1,500 ብር / 10 USDT) with no recurring charges; the price is shown clearly before any payment. Premium is unlocked for one account and one real full name, which is confirmed once and then locked.</p>
  <h2>Your content</h2><p>Your CVs and letters belong to you. You are responsible for their accuracy — never claim qualifications, experience or achievements you do not have. AI suggestions are drafts for you to review and edit.</p>
  <h2>No guarantees</h2><p>We design templates to be ATS-friendly and provide checking tools, but we cannot guarantee any CV will pass a particular employer's system or result in an interview or job.</p>
  <h2>Acceptable use</h2><p>Do not use Applywork to create fraudulent documents, impersonate others, or abuse the service.</p>
@@ -944,7 +949,7 @@ const AW={
   list=on?list.filter(x=>x!==id):[...list,id];store.set("aw_favs_"+ownerKey(),list);
   toast(on?"Removed from saved templates.":"Template saved to your dashboard.");route()},
  previewTemplate(id){const t=TEMPLATES.find(x=>x.id===id);const s=sampleCV();s.template=id;
-  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} ${t.premium?'<span class="badge premium">★ Premium</span> ':""}<span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
+  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} ${isTplPremium(t)?'<span class="badge premium">★ Premium</span> ':'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
   <p class="muted">${esc(t.desc)} Preview uses sample content — your details will flow in.</p>
   <div style="max-width:520px;margin:0 auto">${renderCV(s)}</div>
   <p style="text-align:center;margin-top:18px"><button class="btn btn-primary" onclick="AW.useTemplate('${id}')">Use This Template</button></p>`,true)},
@@ -1153,13 +1158,16 @@ const AW={
    store.set("aw_users",store.get("aw_users",[]).filter(u=>u.email!==s.email));
    ["aw_cvs_","aw_letters_","aw_favs_","aw_current_"].forEach(p=>store.del(p+s.email));
    store.del("aw_session");B=null;currentCVId=null;closeModal();updateAuthBtn();toast("Account and data deleted.");location.hash="#home";route()})},
+ toggleTemplatePremium(id){const o=tplPremiumOverrides();const t=TEMPLATES.find(x=>x.id===id);
+  o[id]=!isTplPremium(t);store.set("aw_tpl_premium",o);
+  toast(t.name+(o[id]?" → ★ Premium":" → Free"));route()},
  toggleTemplateVisible(id,visible){let hidden=hiddenTemplates();
   hidden=visible?hidden.filter(x=>x!==id):[...new Set([...hidden,id])];
   store.set("aw_tpl_hidden",hidden);toast(visible?"Template shown in gallery.":"Template hidden from gallery.")},
  savePricing(){const monthly=$("#prMonthly").value,annual=$("#prAnnual").value,currency=$("#prCur").value||"$";
   if(!monthly){toast("Enter a monthly price, or clear pricing to keep prices hidden.");return}
   store.set("aw_pricing",{monthly,annual,currency});toast("Pricing saved — it now shows on the Pricing page.")},
- clearPricing(){store.del("aw_pricing");toast("Prices hidden. Premium shows as coming soon.");route()},
+ clearPricing(){store.del("aw_pricing");toast("Legacy prices cleared.");route()},
  exportData(){const data={};Object.keys(localStorage).filter(k=>k.startsWith("aw_")&&!k.includes("hash"))
    .forEach(k=>{try{data[k]=JSON.parse(localStorage.getItem(k))}catch(e){}});
   download("applywork-local-data.json",JSON.stringify(data,null,2),"application/json");toast("Local data exported.")},
