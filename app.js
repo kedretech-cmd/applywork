@@ -241,42 +241,78 @@ function zipStore(files){const enc=new TextEncoder();let offset=0;const chunks=[
  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
  end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})}
-function buildDocx(cv){const p=cv.personal;const x=s=>esc(s);
- const para=(text,style)=>`<w:p>${style?`<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`:""}<w:r><w:t xml:space="preserve">${x(text)}</w:t></w:r></w:p>`;
- const bullet=text=>`<w:p><w:pPr><w:pStyle w:val="ListBullet"/></w:pPr><w:r><w:t xml:space="preserve">${x(text)}</w:t></w:r></w:p>`;
- let body=para(p.fullName||"Your Name","Title")+para(p.title||"","Subtitle")
-  +para([p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean).join(" | "));
+function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
+ const accent=(d.accent||t.accent||"#142B4A").replace("#","").toUpperCase();
+ const LIGHT={violet:["FFFFFF","3B0764"],sageforest:["EEF2E4","1A2E05"],azure:["F1F5F9","0C2D48"],citrus:["FFF7ED","431407"],ivorynavy:["F8F5EF","1E3A5F"],stonearch:["F5F5F4","292524"],ribbongrey:["F3F4F6","1F2937"],graphiteheader:["F4F4F5","27272A"],slateoval:["F1F5F9","1E293B"],sahara:["F5EFE6","3F2D20"]};
+ const SIDE={burgundyclassic:"8E2434",burgundy:"881337",emerald:"181818",hexred:"111111",noir:"111111",cyanedge:"164E63",midnightgold:"0B1E3A",navywave:"0B1E3A",onyxgold:"171717",amber:"262626",amberoutline:"262626",yellowcurve:"111111",charcoalportrait:"27272A",campusnavy:"172554",navyarch:"1E3A5F",navyoval:"FFFFFF",cocoabanner:"292524",slateteal:"3D7A8C",forestblush:"134E4A"};
+ const light=LIGHT[t.id],sideBg=light?light[0]:(SIDE[t.id]||accent),sideFg=light?light[1]:"FFFFFF";
+ const mainDark=["violet","sageforest","emerald"].includes(t.id);
+ const mainBg=t.id==="violet"?"581C87":t.id==="sageforest"?"052E16":t.id==="emerald"?"14532D":"FFFFFF";
+ const mainFg=mainDark?"FFFFFF":"1F2937";
+ const x=s=>esc(s||"");
+ const run=(text,o={})=>`<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}<w:color w:val="${o.color||mainFg}"/><w:sz w:val="${o.sz||21}"/><w:rFonts w:ascii="${o.font||"Calibri"}" w:hAnsi="${o.font||"Calibri"}"/></w:rPr><w:t xml:space="preserve">${x(text)}</w:t></w:r>`;
+ const para=(text,o={})=>`<w:p><w:pPr><w:spacing w:before="${o.before||40}" w:after="${o.after||40}"/>${o.align?`<w:jc w:val="${o.align}"/>`:""}${o.border?`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${o.border}"/></w:pBdr>`:""}</w:pPr>${run(text,o)}</w:p>`;
+ const bullet=(text,color)=>`<w:p><w:pPr><w:ind w:left="300" w:hanging="150"/><w:spacing w:after="30"/></w:pPr>${run("•  "+text,{color:color||mainFg,sz:20})}</w:p>`;
+ const heading=(text,color,border)=>para(text.toUpperCase(),{b:true,sz:23,color:color,before:220,after:90,border:border});
+ // photo
+ let photoXml="",photoPart=null;
+ if(p.photo&&d.showPhoto!==false&&/^data:image\/(jpeg|png);base64,/.test(p.photo)){
+  const ext=p.photo.startsWith("data:image/png")?"png":"jpg";
+  const b64=p.photo.split(",")[1],bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  photoPart={name:"word/media/photo."+ext,data:bytes,ext};
+  const cx=1371600,cy=1371600;
+  photoXml=`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Profile photo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="photo.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`}
  const order=cv.order&&cv.order.length?cv.order:["summary","experience","education","skills"];
- for(const key of order){
-  if(key==="summary"&&cv.summary)body+=para("Professional Summary","Heading1")+para(cv.summary);
-  else if(key==="experience"&&cv.experience.length){body+=para("Work Experience","Heading1");
-   cv.experience.forEach(e=>{body+=para(`${e.title} — ${e.company}${e.location?", "+e.location:""}`,"Heading2")
-    +para(`${fmtDate(e.start)} – ${e.current?"Present":fmtDate(e.end)}`);
-    bullets(e.responsibilities).forEach(b=>body+=bullet(b));bullets(e.achievements).forEach(b=>body+=bullet(b))})}
-  else if(key==="education"&&cv.education.length){body+=para("Education","Heading1");
-   cv.education.forEach(e=>{body+=para(`${[e.degree,e.field].filter(Boolean).join(", ")} — ${e.institution}`,"Heading2")
-    +para(`${fmtDate(e.start)} – ${fmtDate(e.end)}`);if(e.details)body+=para(e.details)})}
-  else if(key==="skills"){const all=[...cv.skills.technical,...cv.skills.soft];
-   if(all.length||cv.skills.language.length){body+=para("Skills","Heading1");
-    if(all.length)body+=para(all.join(" · "));
-    if(cv.skills.language.length)body+=para("Languages: "+cv.skills.language.join(" · "))}}
-  else{const items=(cv.extras&&cv.extras[key])||[];
-   if(items.length){body+=para(SECTION_LABELS[key]||key,"Heading1");
-    items.forEach(i=>body+=bullet(i.title+(i.detail?" — "+i.detail:"")))}}}
- const documentXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>`;
- const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
- <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:style>
- <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:rPr><w:b/><w:color w:val="142B4A"/><w:sz w:val="44"/></w:rPr></w:style>
- <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:rPr><w:b/><w:color w:val="2563EB"/><w:sz w:val="26"/></w:rPr></w:style>
- <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:pPr><w:spacing w:before="280" w:after="100"/><w:pBdr><w:bottom w:val="single" w:sz="8" w:color="14B8A6"/></w:pBdr></w:pPr><w:rPr><w:b/><w:color w:val="142B4A"/><w:sz w:val="26"/><w:caps/></w:rPr></w:style>
- <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="180" w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="23"/></w:rPr></w:style>
- <w:style w:type="paragraph" w:styleId="ListBullet"><w:name w:val="List Bullet"/><w:pPr><w:ind w:left="360" w:hanging="180"/></w:pPr></w:style></w:styles>`;
- return zipStore([
-  {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
+ const section=(key,fg,headColor,border)=>{
+  if(key==="summary"&&cv.summary)return heading("Professional Summary",headColor,border)+para(cv.summary,{color:fg,sz:21});
+  if(key==="experience"&&cv.experience.length){let s=heading("Work Experience",headColor,border);
+   cv.experience.forEach(e=>{s+=para(e.title,{b:true,sz:22,color:fg,before:140,after:10})
+    +para([e.company,e.location].filter(Boolean).join(" · "),{b:true,sz:20,color:headColor,after:10})
+    +para(`${fmtDate(e.start)} – ${e.current?"Present":fmtDate(e.end)}`,{i:true,sz:19,color:fg,after:50});
+    bullets(e.responsibilities).forEach(b=>s+=bullet(b,fg));bullets(e.achievements).forEach(b=>s+=bullet(b,fg))});return s}
+  if(key==="education"&&cv.education.length){let s=heading("Education",headColor,border);
+   cv.education.forEach(e=>{s+=para([e.degree,e.field].filter(Boolean).join(", "),{b:true,sz:22,color:fg,before:140,after:10})
+    +para(e.institution,{b:true,sz:20,color:headColor,after:10})
+    +para(`${fmtDate(e.start)} – ${fmtDate(e.end)}`,{i:true,sz:19,color:fg,after:50});
+    if(e.details)s+=para(e.details,{color:fg,sz:20})});return s}
+  if(key==="skills"){const all=[...cv.skills.technical,...cv.skills.soft];
+   if(!all.length&&!cv.skills.language.length)return "";
+   let s=heading("Skills",headColor,border);
+   all.forEach(sk=>s+=bullet(sk,fg));
+   if(cv.skills.language.length)s+=para("Languages: "+cv.skills.language.join(" · "),{color:fg,sz:20,before:100});
+   return s}
+  const items=(cv.extras&&cv.extras[key])||[];
+  if(items.length){let s=heading(SECTION_LABELS[key]||key,headColor,border);
+   items.forEach(i=>s+=bullet(i.title+(i.detail?" — "+i.detail:""),fg));return s}
+  return ""};
+ const contact=[p.email,p.phone,p.location,p.website,p.linkedin].filter(Boolean);
+ let body;
+ if((d.layout||t.layout)==="sidebar"){
+  const sideKeys=["skills",...order.filter(k=>["languages","certifications","memberships","hobbies"].includes(k))];
+  const mainKeys=order.filter(k=>!sideKeys.includes(k));
+  const side=photoXml
+   +para(p.fullName||"Your Name",{b:true,sz:34,color:sideFg,align:"center",after:30})
+   +para(p.title||"",{b:true,sz:22,color:light?accent:sideFg,align:"center",after:120})
+   +contact.map(c=>para(c,{sz:18,color:sideFg,align:"center",after:20})).join("")
+   +[...new Set(sideKeys)].map(k=>section(k,sideFg,sideFg,light?accent:sideFg)).join("");
+  const main=mainKeys.map(k=>section(k,mainFg,mainDark?"FFFFFF":accent,accent)).join("")||para("",{});
+  body=`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="220" w:type="dxa"/><w:left w:w="260" w:type="dxa"/><w:bottom w:w="220" w:type="dxa"/><w:right w:w="260" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="7900"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="3600" w:type="dxa"/><w:shd w:fill="${sideBg}"/></w:tcPr>${side}</w:tc><w:tc><w:tcPr><w:tcW w:w="7900" w:type="dxa"/><w:shd w:fill="${mainBg}"/></w:tcPr>${main}</w:tc></w:tr></w:tbl>`;
+ }else{
+  body=photoXml+para(p.fullName||"Your Name",{b:true,sz:44,color:accent,align:"center"})
+   +para(p.title||"",{b:true,sz:26,color:accent,align:"center"})
+   +para(contact.join("  |  "),{sz:19,color:"475569",align:"center",after:160})
+   +order.map(k=>section(k,mainFg,accent,accent)).join("")}
+ const documentXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="360" w:right="360" w:bottom="360" w:left="360"/></w:sectPr></w:body></w:document>`;
+ const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="21"/></w:rPr></w:style></w:styles>`;
+ const files=[
+  {name:"[Content_Types].xml",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`},
   {name:"_rels/.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`},
-  {name:"word/_rels/document.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+  {name:"word/_rels/document.xml.rels",data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${photoPart?`<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/photo.${photoPart.ext}"/>`:""}</Relationships>`},
   {name:"word/document.xml",data:documentXml},
-  {name:"word/styles.xml",data:stylesXml}])}
+  {name:"word/styles.xml",data:stylesXml}];
+ if(photoPart)files.push({name:photoPart.name,data:photoPart.data});
+ return zipStore(files)}
 
 /* ---------- modal & auth ---------- */
 let lastFocus=null;
