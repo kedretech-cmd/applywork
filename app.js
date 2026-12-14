@@ -329,9 +329,9 @@ function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return 
  openModal(`${modalHead("★ Premium template")}
  <p><strong>${esc(tplOf(B).name)}</strong> Premium template ነው። CVዎን እንደፈለጉ መቀየር ይችላሉ — download ለማድረግ ክፍያ ይፈጽሙ።</p>
  <p style="font-size:1.15rem"><strong>ዋጋ: ${esc(priceLine)}</strong></p>
- <div class="card" style="margin:12px 0"><h3>1 · Telebirr</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.telebirr?esc(d.telebirr)+(d.telebirrName?" · "+esc(d.telebirrName):""):"ቁጥሩን በTelegram ይጠይቁ @kedres"}</span>${d.telebirr?`<button class="btn btn-ghost btn-sm" onclick="AW.copyText('${esc(d.telebirr)}',this)">Copy</button>`:""}</p></div>
- <div class="card" style="margin:12px 0"><h3>2 · CBE (Commercial Bank of Ethiopia)</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${d.cbe?esc(d.cbe)+(d.cbeName?" · "+esc(d.cbeName):""):"ሂሳብ ቁጥሩን በTelegram ይጠይቁ @kedres"}</span>${d.cbe?`<button class="btn btn-ghost btn-sm" onclick="AW.copyText('${esc(d.cbe)}',this)">Copy</button>`:""}</p></div>
- <div class="card" style="margin:12px 0"><h3>3 · Binance USDT (${esc(d.usdtNetwork||"TRC20")})</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="word-break:break-all">${d.usdt?esc(d.usdt):"USDT address በTelegram ይጠይቁ @kedres"}</span>${d.usdt?`<button class="btn btn-ghost btn-sm" style="flex:none" onclick="AW.copyText('${esc(d.usdt)}',this)">Copy</button>`:""}</p></div>
+ <div class="card" style="margin:12px 0"><h3>1 · Telebirr</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="cursor:pointer" title="Tap to copy" onclick="AW.copyText('${esc(d.telebirr)}',this)">${d.telebirr?esc(d.telebirr)+(d.telebirrName?" · "+esc(d.telebirrName):""):"ቁጥሩን በTelegram ይጠይቁ @kedres"}</span>${d.telebirr?`<button class="btn btn-ghost btn-sm" onclick="AW.copyText('${esc(d.telebirr)}',this)">Copy</button>`:""}</p></div>
+ <div class="card" style="margin:12px 0"><h3>2 · CBE (Commercial Bank of Ethiopia)</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="cursor:pointer" title="Tap to copy" onclick="AW.copyText('${esc(d.cbe)}',this)">${d.cbe?esc(d.cbe)+(d.cbeName?" · "+esc(d.cbeName):""):"ሂሳብ ቁጥሩን በTelegram ይጠይቁ @kedres"}</span>${d.cbe?`<button class="btn btn-ghost btn-sm" onclick="AW.copyText('${esc(d.cbe)}',this)">Copy</button>`:""}</p></div>
+ <div class="card" style="margin:12px 0"><h3>3 · Binance USDT (${esc(d.usdtNetwork||"TRC20")})</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="word-break:break-all;cursor:pointer" title="Tap to copy" onclick="AW.copyText('${esc(d.usdt)}',this)">${d.usdt?esc(d.usdt):"USDT address በTelegram ይጠይቁ @kedres"}</span>${d.usdt?`<button class="btn btn-ghost btn-sm" style="flex:none" onclick="AW.copyText('${esc(d.usdt)}',this)">Copy</button>`:""}</p></div>
  <p><strong>ከከፈሉ በኋላ</strong> screenshot ወይም transaction ID ወደ <a href="https://t.me/kedres" target="_blank" rel="noopener">Telegram @kedres</a> ወይም <a href="https://wa.me/251908195656" target="_blank" rel="noopener">WhatsApp</a> ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
  <div class="field"><label>Unlock code</label><input id="unlockCode" placeholder="AW-XXXX-XXXX-XXXX" autocomplete="off"></div>
  <p class="form-msg" id="unlockMsg" role="alert"></p>
@@ -1014,7 +1014,7 @@ const AW={
   if(window.google&&google.accounts)start();
   else{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
    sc.onerror=()=>toast("Google sign-in could not load — check connection.");document.head.appendChild(sc)}},
- copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600)}).catch(()=>toast(txt))},
+ copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{toast('Copied ✓ '+txt);if(btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600)}}).catch(()=>toast(txt))},
  async redeemUnlock(){const s=session();if(!s)return;
   const code=($("#unlockCode").value||"").trim().toUpperCase();
   const expected=await unlockCodeFor(s.email);
