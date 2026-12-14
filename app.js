@@ -322,10 +322,17 @@ const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_
 const premiumName=()=>{const s=session();return s?store.get("aw_premium_name_"+s.email,""):""};
 async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
  return ("AW-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
+function premiumNameLockModal(){openModal(`${modalHead("🔒 Real full name")}
+ <p>Premiumዎ ተከፍቷል። Download ከማድረግዎ በፊት <strong>እውነተኛ ሙሉ ስምዎን</strong> አንድ ጊዜ ያስገቡ።</p>
+ <div class="field"><label>Real full name (እውነተኛ ሙሉ ስም)</label><input id="lockName" placeholder="e.g. Abebe Kebede" autocomplete="name">
+ <small class="muted">⚠ ስምዎ አንድ ጊዜ ብቻ ይገባል። በደንብ ያረጋግጡ — ከተቀመጠ በኋላ መቀየር አይቻልም፣ Premium ለዚህ ስም ብቻ ይሠራል።</small></div>
+ <p class="form-msg" id="lockMsg" role="alert"></p>
+ <button class="btn btn-primary" style="width:100%" onclick="AW.savePremiumName()">Save my name</button>`,true)}
 function premiumGate(){ensureCV();
  if(isPremiumTpl(B)&&premiumUnlocked()){const ln=premiumName();
-  if(ln&&B.personal.fullName.trim().toLowerCase()!==ln.trim().toLowerCase()){
-   toast("Premium ለ"+ln+" ብቻ ነው። ስም መቀየር አይቻልም።");B.personal.fullName=ln;saveCV();rerenderBuilder();return false}
+  if(!ln){premiumNameLockModal();return false}
+  if(B.personal.fullName.trim().toLowerCase()!==ln.trim().toLowerCase()){
+   B.personal.fullName=ln;persistCV(B)}
   return true}
  if(!isPremiumTpl(B))return true;
  const s=session();
@@ -558,7 +565,8 @@ function pricingPage(){return`<section class="section"><div class="wrap center">
 
 /* ---------- CV builder ---------- */
 let B=null,history=[],histIdx=-1,histTimer=null,builderView="edit";
-function ensureCV(){let cv=currentCV();if(!cv){cv=blankCV();persistCV(cv)}B=cv;history=[JSON.stringify(cv)];histIdx=0;return cv}
+function ensureCV(){let cv=currentCV();if(!cv){cv=blankCV();persistCV(cv)}B=cv;
+ try{const ln=premiumName();if(ln&&B.personal.fullName!==ln){B.personal.fullName=ln;persistCV(B)}}catch(e){}history=[JSON.stringify(cv)];histIdx=0;return cv}
 function pushHistory(){clearTimeout(histTimer);histTimer=setTimeout(()=>{const snap=JSON.stringify(B);
  if(history[histIdx]===snap)return;history=history.slice(0,histIdx+1);history.push(snap);if(history.length>60)history.shift();histIdx=history.length-1;updateUndoBtns()},500)}
 function updateUndoBtns(){const u=$("#undoBtn"),r=$("#redoBtn");if(u)u.disabled=histIdx<=0;if(r)r.disabled=histIdx>=history.length-1}
@@ -580,7 +588,7 @@ function tagInput(kind,label){const tags=B.skills[kind];
  ${tags.map((t,i)=>`<span class="tag">${esc(t)}<button type="button" onclick="AW.removeTag('${kind}',${i})" aria-label="Remove ${esc(t)}">✕</button></span>`).join("")}
  <input placeholder="Type and press Enter" aria-label="Add ${label}" onkeydown="AW.tagKey(event,'${kind}')"></div></div>`}
 
-function builderPage(){ensureCV();const p=B.personal,d=B.design;const cvs=loadCVs();
+function builderPage(){ensureCV();if(premiumUnlocked()&&premiumName()&&B.personal.fullName!==premiumName()){B.personal.fullName=premiumName();persistCV(B)}const p=B.personal,d=B.design;const cvs=loadCVs();
  const expHTML=B.experience.map((e,i)=>`<div class="entry">
   <div class="entry-head"><strong>Role ${i+1}</strong><button class="btn btn-danger btn-sm" onclick="AW.removeEntry('experience',${i})">Remove</button></div>
   <div class="row2">${field("Job title",`experience.${i}.title`,e.title)}${field("Company",`experience.${i}.company`,e.company)}</div>
@@ -862,8 +870,7 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
    <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 style="margin-top:26px">Generate customer unlock code</h3>
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
-   <div class="field"><label>Real full name (እውነተኛ ሙሉ ስም)</label><input id="unlockName" placeholder="e.g. Abebe Kebede" autocomplete="name">
- <small class="muted">⚠ ስምዎ አንድ ጊዜ ብቻ ይገባል። በደንብ ያረጋግጡ — ከተቀመጠ በኋላ መቀየር አይቻልም፣ Premium ለዚህ ስም ብቻ ይሠራል።</small></div>
+   <div class="field"><label>Customer real full name</label><p class="muted" style="margin:8px 0">Customerው ራሱ unlock ሲያደርግ እውነተኛ ሙሉ ስሙን አንድ ጊዜ ያስገባል — ከዛ ስሙ ተቆልፎ መቀየር አይችልም። አንተ code ብቻ ላክለት።</p></div>
  <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
    <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button></div>
   <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
@@ -1038,6 +1045,13 @@ const AW={
   if(ok){done();return}
   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done).catch(()=>toast(txt));
   else toast(txt)},
+ savePremiumName(){const s=session();if(!s||!premiumUnlocked()||premiumName())return;
+  const name=($("#lockName")?.value||"").trim().replace(/\s+/g," ");
+  if(name.split(" ").length<2){$("#lockMsg").textContent="እውነተኛ ሙሉ ስምዎን ያስገቡ (ስም + የአባት ስም)።";return}
+  if(!confirm("ስምዎ: "+name+"\n\nበደንብ አረጋግጠዋል? ይህ ስም አንድ ጊዜ ብቻ ይቀመጣል፣ በኋላ መቀየር አይቻልም።"))return;
+  store.set("aw_premium_name_"+s.email,name);
+  ensureCV();B.personal.fullName=name;persistCV(B);
+  closeModal();toast("ስምዎ ተቀምጧል 🔒 አሁን download ማድረግ ይችላሉ።");rerenderBuilder()},
  async redeemUnlock(){const s=session();if(!s)return;
   const name=($("#unlockName")?.value||"").trim().replace(/\s+/g," ");
   if(name.split(" ").length<2){$("#unlockMsg").textContent="እውነተኛ ሙሉ ስምዎን ያስገቡ (ስም + የአባት ስም)።";return}
@@ -1045,7 +1059,7 @@ const AW={
   const code=($("#unlockCode").value||"").trim().toUpperCase();
   const expected=await unlockCodeFor(s.email);
   if(code===expected){store.set("aw_premium_"+s.email,true);store.set("aw_premium_name_"+s.email,name);
-   ensureCV();B.personal.fullName=name;saveCV();
+   ensureCV();B.personal.fullName=name;persistCV(B);
    closeModal();toast("Premium unlocked ለ"+name+"! አሁን download ማድረግ ይችላሉ።");rerenderBuilder()}
   else{$("#unlockMsg").textContent="Codeው ትክክል አይደለም። ክፍያዎ ከተረጋገጠ በኋላ admin የሚሰጥዎትን code ያስገቡ።"}},
  savePayDetails(){store.set("aw_paydetails",{priceEtb:$("#payEtb").value,priceUsdt:$("#payUsdt").value,
