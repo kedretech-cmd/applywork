@@ -360,6 +360,14 @@ function premiumGate(){ensureCV();
  <p class="muted" style="margin-top:10px">Account: ${esc(s.email)} · Codeው ለዚህ email ብቻ ይሠራል።</p>`,true);
  return false}
 
+function awShowAnnouncement(){const ann=store.get("aw_announcement","");
+ let bar=document.querySelector("#annBar");
+ if(!ann){if(bar)bar.remove();return}
+ if(!bar){bar=document.createElement("div");bar.id="annBar";
+  bar.style.cssText="background:#142B4A;color:#fff;text-align:center;padding:10px 16px;font-weight:600";
+  document.body.prepend(bar)}
+ bar.textContent=ann}
+document.addEventListener("DOMContentLoaded",()=>setTimeout(awShowAnnouncement,300));
 /* ---------- modal & auth ---------- */
 let lastFocus=null;
 function openModal(html,wide){lastFocus=document.activeElement;
@@ -846,6 +854,10 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
   <div class="stat-grid">
    ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length]]
      .map(([l,n])=>`<div class="card stat"><b>${n}</b>${l}</div>`).join("")}</div>
+  <div class="card" style="margin-top:26px"><h3>📢 Website announcement</h3>
+   <p class="muted">በwebsite ላይኛው ላይ ለሁሉም customer የሚታይ ማስታወቂያ። ባዶ ከሆነ አይታይም።</p>
+   <div class="field"><input id="annInput" value="${esc(store.get("aw_announcement",""))}" placeholder="e.g. 🎉 Premium discount this week!"></div>
+   <button class="btn btn-primary btn-sm" onclick="AW.saveAnnouncement()">Save announcement</button></div>
   <div class="card" style="margin-top:26px"><h3>💬 Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
   <div class="grid grid-2" style="margin-top:26px">
    <div class="card"><h3>Template visibility</h3>
@@ -1081,7 +1093,12 @@ const AW={
  savePayDetails(){store.set("aw_paydetails",{priceEtb:$("#payEtb").value,priceUsdt:$("#payUsdt").value,
   telebirr:$("#payTelebirr").value,telebirrName:$("#payTelebirrName").value,cbe:$("#payCbe").value,cbeName:$("#payCbeName").value,
   usdt:$("#payUsdtAddr").value,usdtNetwork:$("#payUsdtNet").value});
-  store.set("aw_google_client_id",$("#googleClientId").value.trim());toast("Payment details saved.")},
+  store.set("aw_google_client_id",$("#googleClientId").value.trim());
+  if(window.awSaveSettings)awSaveSettings({payDetails:store.get("aw_paydetails",{})});
+  toast("Payment details saved for all customers.")},
+ saveAnnouncement(){const v=$("#annInput").value.trim();store.set("aw_announcement",v);
+  if(window.awSaveSettings)awSaveSettings({announcement:v});awShowAnnouncement();
+  toast(v?"Announcement live for all customers.":"Announcement removed.")},
  async genNameFix(){const email=($("#fixEmail").value||"").trim(),name=($("#fixName").value||"").trim();
   if(!email||name.split(" ").length<2){$("#fixOut").textContent="Email እና ትክክለኛ ሙሉ ስም አስገባ።";return}
   $("#fixOut").textContent=await nameFixCodeFor(email,name)},
@@ -1163,7 +1180,8 @@ const AW={
   toast(t.name+(o[id]?" → ★ Premium":" → Free"));route()},
  toggleTemplateVisible(id,visible){let hidden=hiddenTemplates();
   hidden=visible?hidden.filter(x=>x!==id):[...new Set([...hidden,id])];
-  store.set("aw_tpl_hidden",hidden);toast(visible?"Template shown in gallery.":"Template hidden from gallery.")},
+  store.set("aw_tpl_hidden",hidden);if(window.awSaveSettings)awSaveSettings({tplHidden:hidden});
+  toast(visible?"Template shown in gallery.":"Template hidden from gallery.")},
  savePricing(){const monthly=$("#prMonthly").value,annual=$("#prAnnual").value,currency=$("#prCur").value||"$";
   if(!monthly){toast("Enter a monthly price, or clear pricing to keep prices hidden.");return}
   store.set("aw_pricing",{monthly,annual,currency});toast("Pricing saved — it now shows on the Pricing page.")},

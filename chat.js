@@ -44,8 +44,16 @@ async function awSendChat(){const input=document.querySelector("#chatInput");con
 
 async function awLoadTplSettings(){try{const db=await awChatInit();if(!db)return;
  const snap=await awChat.fs.getDoc(awChat.fs.doc(db,"chats","__settings__"));
- if(snap.exists()&&snap.data().tplPremium){localStorage.setItem("aw_tpl_premium",JSON.stringify(snap.data().tplPremium));
-  if(typeof route==="function")route()}}catch(e){}}
+ if(snap.exists()){const d=snap.data();
+  if(d.tplPremium)localStorage.setItem("aw_tpl_premium",JSON.stringify(d.tplPremium));
+  if(d.tplHidden)localStorage.setItem("aw_tpl_hidden",JSON.stringify(d.tplHidden));
+  if(d.payDetails)localStorage.setItem("aw_paydetails",JSON.stringify(d.payDetails));
+  if(d.announcement)localStorage.setItem("aw_announcement",JSON.stringify(d.announcement));
+  if(typeof route==="function")route();
+  if(typeof awShowAnnouncement==="function")awShowAnnouncement()}}catch(e){}}
 async function awSaveTplSettings(map){try{const db=await awChatInit();if(!db)return;
  await awChat.fs.setDoc(awChat.fs.doc(db,"chats","__settings__"),{tplPremium:map,updated:Date.now()},{merge:true})}catch(e){}}
 document.addEventListener("DOMContentLoaded",()=>setTimeout(awLoadTplSettings,800));
+
+async function awSaveSettings(partial){try{const db=await awChatInit();if(!db)return;
+ await awChat.fs.setDoc(awChat.fs.doc(db,"chats","__settings__"),{...partial,updated:Date.now()},{merge:true})}catch(e){}}
