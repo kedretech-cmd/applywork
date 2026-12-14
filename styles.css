@@ -382,3 +382,5 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
 .admin-menu .chip{cursor:pointer;font-weight:700;padding:9px 14px}
 @media(max-width:640px){.admin-menu{top:60px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .admin-menu .chip{flex:none}}
+.admin-menu a.chip{text-decoration:none;color:inherit}
+.admin-menu a.chip.on{background:#142B4A;color:#fff}
