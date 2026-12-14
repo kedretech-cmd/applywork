@@ -1014,7 +1014,13 @@ const AW={
   if(window.google&&google.accounts)start();
   else{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
    sc.onerror=()=>toast("Google sign-in could not load — check connection.");document.head.appendChild(sc)}},
- copyText(txt,btn){navigator.clipboard.writeText(txt).then(()=>{toast('Copied ✓ '+txt);if(btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600)}}).catch(()=>toast(txt))},
+ copyText(txt,btn){const done=()=>{toast('Copied ✓ '+txt);if(btn&&btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600)}};
+  const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+   document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
+   let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+   document.body.removeChild(ta);if(ok)done();else toast(txt)};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  else fallback()},
  async redeemUnlock(){const s=session();if(!s)return;
   const code=($("#unlockCode").value||"").trim().toUpperCase();
   const expected=await unlockCodeFor(s.email);
