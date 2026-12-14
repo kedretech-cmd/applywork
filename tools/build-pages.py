@@ -176,7 +176,7 @@ def page(title, desc, canonical, body):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../styles.css?v=20261215k">
+<link rel="stylesheet" href="../styles.css?v=20261215l">
 </head>
 <body>
 <header class="site-header"><div class="wrap nav-wrap">

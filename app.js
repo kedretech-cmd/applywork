@@ -1014,13 +1014,16 @@ const AW={
   if(window.google&&google.accounts)start();
   else{const sc=document.createElement("script");sc.src="https://accounts.google.com/gsi/client";sc.onload=start;
    sc.onerror=()=>toast("Google sign-in could not load — check connection.");document.head.appendChild(sc)}},
- copyText(txt,btn){const done=()=>{toast('Copied ✓ '+txt);if(btn&&btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1600)}};
-  const fallback=()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
-   document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
-   let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-   document.body.removeChild(ta);if(ok)done();else toast(txt)};
-  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(txt).then(done).catch(fallback);
-  else fallback()},
+ copyText(txt,btn){const done=()=>{toast('Copied \u2713 '+txt);
+   if(btn&&btn.tagName==='BUTTON'){const o=btn.textContent;btn.textContent='Copied \u2713';setTimeout(()=>btn.textContent=o,1800)}};
+  const ta=document.createElement('textarea');ta.value=txt;ta.setAttribute('readonly','');
+  ta.style.position='fixed';ta.style.top='0';ta.style.left='0';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  document.body.removeChild(ta);
+  if(ok){done();return}
+  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done).catch(()=>toast(txt));
+  else toast(txt)},
  async redeemUnlock(){const s=session();if(!s)return;
   const code=($("#unlockCode").value||"").trim().toUpperCase();
   const expected=await unlockCodeFor(s.email);
