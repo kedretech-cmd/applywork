@@ -850,17 +850,18 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
  const pricing=store.get("aw_pricing",{monthly:"",annual:"",currency:"$"}),hidden=hiddenTemplates();
  return`<section class="section"><div class="wrap">
   <p class="eyebrow">Admin</p><h1 style="font-size:2.4rem">Applywork Admin</h1>
-  <div class="notice" style="margin-bottom:22px">Local admin: these figures cover this browser only, until the backend database (Postgres) is connected. See README for production setup.</div>
+  <nav class="admin-menu">${[["adm-dash","🏠 Dashboard"],["adm-ann","📢 Announcement"],["adm-msg","💬 Messages"],["adm-tpl","🎨 Templates"],["adm-pay","💰 Price & Payment"],["adm-unlock","🔑 Unlock Code"],["adm-fix","✏️ Name Fix"]].map(([id,l])=>`<button class="chip" onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join("")}</nav>
+  <div class="notice" id="adm-dash" style="margin-bottom:22px">Local admin: these figures cover this browser only, until the backend database (Postgres) is connected. See README for production setup.</div>
   <div class="stat-grid">
    ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length]]
      .map(([l,n])=>`<div class="card stat"><b>${n}</b>${l}</div>`).join("")}</div>
-  <div class="card" style="margin-top:26px"><h3>📢 Website announcement</h3>
+  <div class="card" id="adm-ann" style="margin-top:26px"><h3>📢 Announcement</h3>
    <p class="muted">በwebsite ላይኛው ላይ ለሁሉም customer የሚታይ ማስታወቂያ። ባዶ ከሆነ አይታይም።</p>
    <div class="field"><input id="annInput" value="${esc(store.get("aw_announcement",""))}" placeholder="e.g. 🎉 Premium discount this week!"></div>
    <button class="btn btn-primary btn-sm" onclick="AW.saveAnnouncement()">Save announcement</button></div>
-  <div class="card" style="margin-top:26px"><h3>💬 Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
+  <div class="card" id="adm-msg" style="margin-top:26px"><h3>💬 Messages — Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
   <div class="grid grid-2" style="margin-top:26px">
-   <div class="card"><h3>Template visibility</h3>
+   <div class="card" id="adm-tpl"><h3>🎨 Templates — Free / Premium</h3>
     ${TEMPLATES.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)">
      <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)}</label>
      <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium":"Free"}</button></div>`).join("")}
@@ -890,12 +891,12 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <div class="field"><label>Binance USDT address</label><input id="payUsdtAddr" value="${esc(d.usdt)}"></div>
    <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com"))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
    <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
-   <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 style="margin-top:26px">Generate customer unlock code</h3>
+   <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 id="adm-unlock" style="margin-top:26px">🔑 Generate customer unlock code</h3>
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
    <div class="field"><label>Customer real full name</label><p class="muted" style="margin:8px 0">Customerው ራሱ unlock ሲያደርግ እውነተኛ ሙሉ ስሙን አንድ ጊዜ ያስገባል — ከዛ ስሙ ተቆልፎ መቀየር አይችልም። አንተ code ብቻ ላክለት።</p></div>
  <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
    <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button>
-   <h3 style="margin-top:26px">Fix customer real name (ስም ማስተካከያ)</h3>
+   <h3 id="adm-fix" style="margin-top:26px">✏️ Fix customer real name (ስም ማስተካከያ)</h3>
    <p class="muted">Customer ስሙን ተሳስቶ ከጻፈ፣ ትክክለኛውን ስም እዚህ አስገብተህ correction code ፍጠርለት። Codeውን በchat ላክለት — እሱ builder ውስጥ አስገብቶ ስሙ ይስተካከላል።</p>
    <div class="row2"><div class="field"><label>Customer email</label><input id="fixEmail" type="email"></div>
    <div class="field"><label>Correct real full name</label><input id="fixName"></div></div>
