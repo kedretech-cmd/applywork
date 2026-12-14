@@ -21,33 +21,33 @@ const TEMPLATES=[
  {id:"duo",name:"Duo Columns",cat:"Modern",level:"Experienced",ats:false,layout:"twocol",accent:"#be185d",font:"Inter",desc:"Two-column balance of experience and skills."},
  {id:"heritage",name:"Heritage Classic",cat:"Professional",level:"Senior",ats:true,layout:"centered",accent:"#92400e",font:"Georgia",desc:"Traditional centred heading, timeless feel."},
  {id:"signal",name:"Signal Tech",cat:"ATS-Friendly",level:"Any",ats:true,layout:"sidebar",accent:"#0f172a",font:"Inter",desc:"Dark sidebar built for technical skill lists."},
- {id:"sahara",name:"Sahara Elegant",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#8a5a44",font:"'Playfair Display',Georgia",photo:true,desc:"Warm beige elegance, serif name, pill headings and skill bars."},
- {id:"citrus",name:"Citrus Portfolio",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Bright orange boxed sections for portfolio-led profiles."},
+ {id:"sahara",premium:true,name:"Sahara Elegant",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#8a5a44",font:"'Playfair Display',Georgia",photo:true,desc:"Warm beige elegance, serif name, pill headings and skill bars."},
+ {id:"citrus",premium:true,name:"Citrus Portfolio",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Bright orange boxed sections for portfolio-led profiles."},
  {id:"mono",name:"Mono Bold",cat:"Creative",level:"Experienced",ats:false,layout:"classic",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Black-and-white editorial boldness with red accents."},
- {id:"emerald",name:"Emerald Timeline",cat:"Modern",level:"Experienced",ats:false,layout:"sidebar",accent:"#16a34a",font:"Poppins,Inter",photo:true,desc:"Green timeline panel with a diamond photo frame."},
- {id:"azure",name:"Azure Wave",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#0369a1",font:"Poppins,Inter",photo:true,desc:"Blue wave header, round photo and pill section titles."},
- {id:"burgundy",name:"Burgundy Serif",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#881337",font:"Georgia",photo:true,desc:"Deep burgundy sidebar with classic serif headings."},
- {id:"amber",name:"Amber Graphite",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar, amber timeline dots and skill bars."},
+ {id:"emerald",premium:true,name:"Emerald Timeline",cat:"Modern",level:"Experienced",ats:false,layout:"sidebar",accent:"#16a34a",font:"Poppins,Inter",photo:true,desc:"Green timeline panel with a diamond photo frame."},
+ {id:"azure",premium:true,name:"Azure Wave",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#0369a1",font:"Poppins,Inter",photo:true,desc:"Blue wave header, round photo and pill section titles."},
+ {id:"burgundy",premium:true,name:"Burgundy Serif",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#881337",font:"Georgia",photo:true,desc:"Deep burgundy sidebar with classic serif headings."},
+ {id:"amber",premium:true,name:"Amber Graphite",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar, amber timeline dots and skill bars."},
  {id:"noir",name:"Noir Diagonal",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#ea580c",font:"Poppins,Inter",photo:true,desc:"Black diagonal design with orange skill bars."},
- {id:"violet",name:"Violet Fresher",cat:"Graduate",level:"Entry-Level",ats:false,layout:"sidebar",accent:"#581c87",font:"Poppins,Inter",photo:true,desc:"Purple page with a rounded white sidebar, great for freshers."},
+ {id:"violet",premium:true,name:"Violet Fresher",cat:"Graduate",level:"Entry-Level",ats:false,layout:"sidebar",accent:"#581c87",font:"Poppins,Inter",photo:true,desc:"Purple page with a rounded white sidebar, great for freshers."},
  {id:"cyanedge",name:"Cyan Edge",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#0891b2",font:"Inter",photo:true,desc:"Cyan and charcoal sidebar with sharp diagonal edges."},
- {id:"midnightgold",name:"Midnight Gold",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Poppins,Inter",photo:true,desc:"Midnight navy sidebar, gold pill headings and skill bars."},
- {id:"ivorynavy",name:"Ivory Navy",cat:"Professional",level:"Any",ats:true,layout:"sidebar",accent:"#1e3a5f",font:"Georgia",photo:true,desc:"Light ivory sidebar, navy serif name and clean timeline."},
+ {id:"midnightgold",premium:true,name:"Midnight Gold",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Poppins,Inter",photo:true,desc:"Midnight navy sidebar, gold pill headings and skill bars."},
+ {id:"ivorynavy",premium:true,name:"Ivory Navy",cat:"Professional",level:"Any",ats:true,layout:"sidebar",accent:"#1e3a5f",font:"Georgia",photo:true,desc:"Light ivory sidebar, navy serif name and clean timeline."},
  {id:"tealgeo",name:"Teal Geometry",cat:"Creative",level:"Any",ats:false,layout:"classic",accent:"#0d9488",font:"Poppins,Inter",photo:true,desc:"Teal geometric bands with slanted pill headings."},
  {id:"navywave",name:"Navy Wave",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#142B4A",font:"Inter",photo:true,desc:"Deep navy panels with white heading bars."},
- {id:"onyxgold",name:"Onyx Gold",cat:"Executive",level:"Senior",ats:false,layout:"sidebar",accent:"#b45309",font:"Inter",photo:true,desc:"Onyx sidebar with a gold curve and elegant gold headings."},
+ {id:"onyxgold",premium:true,name:"Onyx Gold",cat:"Executive",level:"Senior",ats:false,layout:"sidebar",accent:"#b45309",font:"Inter",photo:true,desc:"Onyx sidebar with a gold curve and elegant gold headings."},
  {id:"stonearch",name:"Stone Arch",cat:"Minimalist",level:"Experienced",ats:false,layout:"sidebar",accent:"#57534e",font:"Poppins,Inter",photo:true,desc:"Stone-grey arch sidebar and circle timeline."},
  {id:"slashmin",name:"Slash Minimal",cat:"Minimalist",level:"Experienced",ats:true,layout:"classic",accent:"#eab308",font:"Inter",photo:true,desc:"Clean white minimalism with a yellow slash accent."},
  {id:"elegantslash",name:"Elegant Slash",cat:"Modern",level:"Any",ats:false,layout:"twocol",accent:"#eab308",font:"Inter",photo:true,desc:"Elegant light layout, yellow diagonal and dot skills."},
- {id:"hexred",name:"Hexagon Red",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Bold red and black design with hexagon photo frame."},
- {id:"campusnavy",name:"Campus Navy",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#1e40af",font:"Inter",photo:true,desc:"Navy sidebar, icon-style headings and skill sliders."},
+ {id:"hexred",premium:true,name:"Hexagon Red",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#dc2626",font:"Poppins,Inter",photo:true,desc:"Bold red and black design with hexagon photo frame."},
+ {id:"campusnavy",premium:true,name:"Campus Navy",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#1e40af",font:"Inter",photo:true,desc:"Navy sidebar, icon-style headings and skill sliders."},
  {id:"slateteal",name:"Slate Teal",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#3d7a8c",font:"Poppins,Inter",photo:true,desc:"Slate-teal sidebar with ribbon headings and segmented skills."},
  {id:"forestblush",name:"Forest Blush",cat:"Creative",level:"Any",ats:false,layout:"twocol",accent:"#134e4a",font:"Poppins,Inter",photo:true,desc:"Forest green and blush blocks with a round photo."},
  {id:"amberoutline",name:"Amber Outline",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar with amber outline pill headings."},
- {id:"navyoval",name:"Navy Oval",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#172554",font:"Georgia",photo:true,desc:"Navy oval header, serif name and timeline body."},
- {id:"sageforest",name:"Sage Forest",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#365314",font:"Poppins,Inter",photo:true,desc:"Sage and dark forest green with pill labels."},
- {id:"navyarch",name:"Navy Arch",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#1e3a5f",font:"Poppins,Inter",photo:true,desc:"Arched navy sidebar and outlined section headings."},
- {id:"cocoabanner",name:"Cocoa Banner",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#9a6b4f",font:"Poppins,Inter",photo:true,desc:"Cocoa banner header, charcoal sidebar and star skills."},
+ {id:"navyoval",premium:true,name:"Navy Oval",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#172554",font:"Georgia",photo:true,desc:"Navy oval header, serif name and timeline body."},
+ {id:"sageforest",premium:true,name:"Sage Forest",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#365314",font:"Poppins,Inter",photo:true,desc:"Sage and dark forest green with pill labels."},
+ {id:"navyarch",premium:true,name:"Navy Arch",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#1e3a5f",font:"Poppins,Inter",photo:true,desc:"Arched navy sidebar and outlined section headings."},
+ {id:"cocoabanner",premium:true,name:"Cocoa Banner",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#9a6b4f",font:"Poppins,Inter",photo:true,desc:"Cocoa banner header, charcoal sidebar and star skills."},
  {id:"mayaminimal",name:"Maya Minimal",cat:"Minimalist",level:"Any",ats:true,layout:"classic",accent:"#a18072",font:"Inter",desc:"Letterspaced minimal elegance with a fine rule."},
  {id:"slateoval",name:"Slate Oval",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#374151",font:"Inter",photo:true,desc:"Slate header, oval photo and light grey sidebar."},
  {id:"ribbongrey",name:"Ribbon Grey",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#4b5563",font:"Poppins,Inter",photo:true,desc:"Grey arch sidebar with ribbon section headings."},
@@ -114,7 +114,7 @@ const loadLetters=()=>store.get("aw_letters_"+ownerKey(),[]);
 const saveLetters=list=>store.set("aw_letters_"+ownerKey(),list);
 const favs=()=>store.get("aw_favs_"+ownerKey(),[]);
 const hiddenTemplates=()=>store.get("aw_tpl_hidden",[]);
-const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id));
+const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id)).slice().sort((a,b)=>(b.premium?1:0)-(a.premium?1:0));
 let currentCVId=store.get("aw_current_"+ownerKey(),null);
 function currentCV(){const list=loadCVs();return list.find(c=>c.id===currentCVId)||list[0]||null}
 function persistCV(cv){cv.updated=Date.now();const list=loadCVs();const i=list.findIndex(c=>c.id===cv.id);if(i>=0)list[i]=cv;else list.unshift(cv);saveCVs(list);currentCVId=cv.id;store.set("aw_current_"+ownerKey(),cv.id)}
@@ -326,7 +326,7 @@ function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.sp
 function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFav=favs().includes(t.id);
  return`<article class="card tpl-card"><div class="tpl-preview">${renderCV(sample)}</div>
  <div class="tpl-meta"><h3>${esc(t.name)}</h3>
- <span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
+ ${t.premium?'<span class="badge premium">★ Premium</span> ':""}<span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
  <p class="muted">${esc(t.desc)}</p>
  <div class="tpl-actions"><button class="btn btn-ghost btn-sm" onclick="AW.previewTemplate('${t.id}')">Preview</button>
  <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use This Template</button>
@@ -836,7 +836,7 @@ const AW={
   list=on?list.filter(x=>x!==id):[...list,id];store.set("aw_favs_"+ownerKey(),list);
   toast(on?"Removed from saved templates.":"Template saved to your dashboard.");route()},
  previewTemplate(id){const t=TEMPLATES.find(x=>x.id===id);const s=sampleCV();s.template=id;
-  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
+  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} ${t.premium?'<span class="badge premium">★ Premium</span> ':""}<span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
   <p class="muted">${esc(t.desc)} Preview uses sample content — your details will flow in.</p>
   <div style="max-width:520px;margin:0 auto">${renderCV(s)}</div>
   <p style="text-align:center;margin-top:18px"><button class="btn btn-primary" onclick="AW.useTemplate('${id}')">Use This Template</button></p>`,true)},
