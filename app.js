@@ -836,81 +836,85 @@ function dashboardPage(){const s=session();const cvs=loadCVs(),letters=loadLette
    </div></div></div></section>`}
 
 let adminUnlocked=false;
-function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
+function adminPage(){
+ const tab=(location.hash.replace("#admin","").replace("/","")||"dashboard");
+ const hasPass=!!store.get("aw_admin_hash",null);
  if(!adminUnlocked)return`<section class="section"><div class="wrap" style="max-width:520px">
   <p class="eyebrow">Admin</p><h1 style="font-size:2.2rem">${hasPass?"Admin sign-in":"Set up admin"}</h1>
-  <p class="muted">${hasPass?"Enter your admin passcode.":"First visit: choose an admin passcode for this browser. It is stored only as a hash."}
-  This is a local admin panel until the backend database is connected.</p>
+  <p class="muted">${hasPass?"Enter your admin passcode.":"First visit: choose an admin passcode for this browser. It is stored only as a hash."}</p>
   <form id="adminGate"><div class="field"><label>Admin passcode</label><input id="adminPass" type="password" required minlength="6" autocomplete="current-password"></div>
   <p class="form-msg" id="adminMsg" role="alert"></p>
   <button class="btn btn-primary" type="submit">${hasPass?"Unlock Admin":"Set Passcode & Open Admin"}</button></form></div></section>`;
  const users=store.get("aw_users",[]),wait=store.get("aw_waitlist",[]),news=store.get("aw_newsletter",[]),sup=store.get("aw_support",[]);
  const allCVs=Object.keys(localStorage).filter(k=>k.startsWith("aw_cvs_")).reduce((n,k)=>n+store.get(k,[]).length,0);
  const allLetters=Object.keys(localStorage).filter(k=>k.startsWith("aw_letters_")).reduce((n,k)=>n+store.get(k,[]).length,0);
- const pricing=store.get("aw_pricing",{monthly:"",annual:"",currency:"$"}),hidden=hiddenTemplates();
- return`<section class="section"><div class="wrap">
-  <p class="eyebrow">Admin</p><h1 style="font-size:2.4rem">Applywork Admin</h1>
-  <nav class="admin-menu">${[["adm-dash","🏠 Dashboard"],["adm-ann","📢 Announcement"],["adm-msg","💬 Messages"],["adm-tpl","🎨 Templates"],["adm-pay","💰 Price & Payment"],["adm-unlock","🔑 Unlock Code"],["adm-fix","✏️ Name Fix"]].map(([id,l])=>`<button class="chip" onclick="document.getElementById('${id}').scrollIntoView({behavior:'smooth'})">${l}</button>`).join("")}</nav>
-  <div class="notice" id="adm-dash" style="margin-bottom:22px">Local admin: these figures cover this browser only, until the backend database (Postgres) is connected. See README for production setup.</div>
-  <div class="stat-grid">
-   ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length]]
+ const hidden=hiddenTemplates();
+ const menu=[["dashboard","🏠 Dashboard"],["announcement","📢 Announcement"],["messages","💬 Messages"],["templates","🎨 Templates"],["payment","💰 Price & Payment"],["unlock","🔑 Unlock Code"],["namefix","✏️ Name Fix"],["data","🗂 Data"]];
+ const nav=`<nav class="admin-menu">${menu.map(([id,l])=>`<a class="chip ${tab===id?"on":""}" href="#admin/${id}">${l}</a>`).join("")}</nav>`;
+ let body="";
+ if(tab==="dashboard")body=`<div class="stat-grid">
+   ${[["Local users",users.length],["CVs",allCVs],["Cover letters",allLetters],["Premium waitlist",wait.length],["Newsletter",news.length],["Support messages",sup.length],["Templates",TEMPLATES.length],["Premium templates",TEMPLATES.filter(isTplPremium).length]]
      .map(([l,n])=>`<div class="card stat"><b>${n}</b>${l}</div>`).join("")}</div>
-  <div class="card" id="adm-ann" style="margin-top:26px"><h3>📢 Announcement</h3>
+   <div class="grid grid-2" style="margin-top:26px">
+    <div class="card"><h3>💬 Messages</h3><p class="muted">የcustomer መልእክቶች በስማቸው።</p><a class="btn btn-primary btn-sm" href="#admin/messages">Open Messages</a></div>
+    <div class="card"><h3>🎨 Templates</h3><p class="muted">Free / Premium እያየህ ቀይር።</p><a class="btn btn-primary btn-sm" href="#admin/templates">Open Templates</a></div>
+    <div class="card"><h3>💰 Price & Payment</h3><p class="muted">${esc(payDetails().priceEtb)} ብር / ${esc(payDetails().priceUsdt)} USDT</p><a class="btn btn-primary btn-sm" href="#admin/payment">Open Payment</a></div>
+    <div class="card"><h3>🔑 Unlock Code</h3><p class="muted">ክፍያ ለከፈለ customer code ፍጠር።</p><a class="btn btn-primary btn-sm" href="#admin/unlock">Generate Code</a></div>
+   </div>`;
+ else if(tab==="announcement")body=`<div class="card"><h3>📢 Announcement</h3>
    <p class="muted">በwebsite ላይኛው ላይ ለሁሉም customer የሚታይ ማስታወቂያ። ባዶ ከሆነ አይታይም።</p>
    <div class="field"><input id="annInput" value="${esc(store.get("aw_announcement",""))}" placeholder="e.g. 🎉 Premium discount this week!"></div>
-   <button class="btn btn-primary btn-sm" onclick="AW.saveAnnouncement()">Save announcement</button></div>
-  <div class="card" id="adm-msg" style="margin-top:26px"><h3>💬 Messages — Customer Chats</h3><p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p><button class="btn btn-primary" onclick="awOpenChat(true)">Open Customer Chats</button></div>
-  <div class="grid grid-2" style="margin-top:26px">
-   <div class="card" id="adm-tpl"><h3>🎨 Templates — Free / Premium</h3>
-    ${TEMPLATES.map(t=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)">
-     <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> ${esc(t.name)}</label>
-     <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium":"Free"}</button></div>`).join("")}
-    <p class="muted" style="margin-top:10px">★ Premium / Free button ነክተህ template premium ወይም free ማድረግ ትችላለህ። ለውጡ ለሁሉም customer ይሠራል።</p></div>
-   <div class="card"><h3>Pricing editor (legacy)</h3>
-    <p class="muted">Premium is live as a one-time $10 / 1,500 ብር payment, set in the Premium payment settings below. This older monthly/annual editor is kept for reference only.</p>
-    <div class="row3"><div class="field"><label>Currency</label><input id="prCur" value="${esc(pricing.currency||"$")}"></div>
-    <div class="field"><label>Monthly</label><input id="prMonthly" type="number" min="0" step="0.01" value="${esc(pricing.monthly||"")}"></div>
-    <div class="field"><label>Annual</label><input id="prAnnual" type="number" min="0" step="0.01" value="${esc(pricing.annual||"")}"></div></div>
-    <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" onclick="AW.savePricing()">Save pricing</button>
-    <button class="btn btn-ghost btn-sm" onclick="AW.clearPricing()">Clear (hide prices)</button></div>
-    <h3 style="margin-top:26px">Data</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.exportData()">Export all local data (JSON)</button>
-    <button class="btn btn-danger btn-sm" onclick="AW.clearDemoData()">Clear demo data</button>
-    <button class="btn btn-ghost btn-sm" onclick="AW.lockAdmin()">Lock admin</button></div></div>
-  </div>
-  <div class="card" id="adm-pay" style="margin-top:26px"><h3>💰 Price & Payment settings</h3>
-   <p class="muted">Premium templates (★) need payment before download. Customers pay manually, send screenshot/transaction ID to Telegram @kedres or WhatsApp, you verify, then generate their unlock code below and send it to them.</p>
-   ${(()=>{const d=payDetails();return `<div class="row3">
-    <div class="field"><label>Price (ብር)</label><input id="payEtb" value="${esc(d.priceEtb)}" placeholder="499"></div>
-    <div class="field"><label>Price (USDT)</label><input id="payUsdt" value="${esc(d.priceUsdt)}" placeholder="5"></div>
-    <div class="field"><label>USDT network</label><input id="payUsdtNet" value="${esc(d.usdtNetwork)}" placeholder="TRC20"></div></div>
+   <button class="btn btn-primary" onclick="AW.saveAnnouncement()">Save announcement</button></div>`;
+ else if(tab==="messages")body=`<div class="card"><h3>💬 Messages — Customer Chats</h3>
+   <p class="muted">የcustomer መልእክቶች በስማቸው ይመጣሉ — ስሙን ነክተህ reply ስጥ።</p>
+   <button class="btn btn-primary" onclick="awOpenChat(true)">💬 Open Customer Chats</button></div>
+   <div class="card" style="margin-top:18px"><h3>Support messages (${sup.length})</h3>
+   ${sup.length?sup.map(m=>`<p><strong>${esc(m.name)}</strong> (${esc(m.email)})<br>${esc(m.message)}</p>`).join("<hr>"):'<p class="muted">No messages yet.</p>'}</div>`;
+ else if(tab==="templates")body=`<p class="muted">Template እያየህ ★ Premium / Free ቀይር። Checkbox = gallery ውስጥ ይታይ / ይደበቅ። ለውጡ ለሁሉም customer ይሠራል።</p>
+   <div class="grid grid-3">${TEMPLATES.map(t=>{const s=sampleCV();s.template=t.id;return`<article class="card tpl-card">
+    <div class="tpl-preview">${renderCV(s)}</div>
+    <div class="tpl-meta"><h3>${esc(t.name)}</h3>
+    ${isTplPremium(t)?'<span class="badge premium">★ Premium</span>':'<span class="badge">Free</span>'}
+    <span class="badge gray">${esc(t.cat)}</span>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+     <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium → Free":"Free → ★ Premium"}</button>
+     <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> Show</label>
+    </div></div></article>`}).join("")}</div>`;
+ else if(tab==="payment"){const d=payDetails();body=`<div class="card"><h3>💰 Price & Payment settings</h3>
+   <p class="muted">Premium download ክፍያ። ለውጡ ለሁሉም customer ይሠራል።</p>
+   <div class="row3">
+    <div class="field"><label>Price (ብር)</label><input id="payEtb" value="${esc(d.priceEtb)}"></div>
+    <div class="field"><label>Price (USDT)</label><input id="payUsdt" value="${esc(d.priceUsdt)}"></div>
+    <div class="field"><label>USDT network</label><input id="payUsdtNet" value="${esc(d.usdtNetwork)}"></div></div>
    <div class="row2"><div class="field"><label>Telebirr number</label><input id="payTelebirr" value="${esc(d.telebirr)}"></div>
     <div class="field"><label>Telebirr name</label><input id="payTelebirrName" value="${esc(d.telebirrName)}"></div></div>
    <div class="row2"><div class="field"><label>CBE account</label><input id="payCbe" value="${esc(d.cbe)}"></div>
     <div class="field"><label>CBE name</label><input id="payCbeName" value="${esc(d.cbeName)}"></div></div>
    <div class="field"><label>Binance USDT address</label><input id="payUsdtAddr" value="${esc(d.usdt)}"></div>
-   <div class="field"><label>Google Client ID (for Continue with Google)</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com"))}" placeholder="xxxx.apps.googleusercontent.com"></div>`})()}
-   <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
-   <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 id="adm-unlock" style="margin-top:26px">🔑 Generate customer unlock code</h3>
-   <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
-   <div class="field"><label>Customer real full name</label><p class="muted" style="margin:8px 0">Customerው ራሱ unlock ሲያደርግ እውነተኛ ሙሉ ስሙን አንድ ጊዜ ያስገባል — ከዛ ስሙ ተቆልፎ መቀየር አይችልም። አንተ code ብቻ ላክለት።</p></div>
- <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
-   <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button>
-   <h3 id="adm-fix" style="margin-top:26px">✏️ Fix customer real name (ስም ማስተካከያ)</h3>
-   <p class="muted">Customer ስሙን ተሳስቶ ከጻፈ፣ ትክክለኛውን ስም እዚህ አስገብተህ correction code ፍጠርለት። Codeውን በchat ላክለት — እሱ builder ውስጥ አስገብቶ ስሙ ይስተካከላል።</p>
+   <div class="field"><label>Google Client ID</label><input id="googleClientId" value="${esc(store.get("aw_google_client_id","584342773910-7ocsqmah114q2krl7f01quaj7llcs42v.apps.googleusercontent.com"))}"></div>
+   <button class="btn btn-primary" onclick="AW.savePayDetails()">Save payment settings</button></div>`}
+ else if(tab==="unlock")body=`<div class="card"><h3>🔑 Generate customer unlock code</h3>
+   <p class="muted">ክፍያውን ካረጋገጥክ በኋላ የcustomer email አስገብተህ code ፍጠርለት፣ በchat ላክለት። Customer ራሱ real full name አንድ ጊዜ ያስገባል።</p>
+   <div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
+   <p id="unlockOut" style="font-weight:800;font-size:1.2rem;margin:12px 0">—</p>
+   <button class="btn btn-primary" onclick="AW.genUnlockCode()">Generate code</button></div>`;
+ else if(tab==="namefix")body=`<div class="card"><h3>✏️ Fix customer real name (ስም ማስተካከያ)</h3>
+   <p class="muted">Customer ስሙን ተሳስቶ ከጻፈ፣ ትክክለኛውን ስም አስገብተህ correction code ፍጠርለት።</p>
    <div class="row2"><div class="field"><label>Customer email</label><input id="fixEmail" type="email"></div>
    <div class="field"><label>Correct real full name</label><input id="fixName"></div></div>
-   <p id="fixOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p>
-   <button class="btn btn-primary btn-sm" onclick="AW.genNameFix()">Generate correction code</button></div>
-  <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
-   ${wait.length?`<p>${wait.map(esc).join("<br>")}</p>`:'<p class="muted">No sign-ups yet.</p>'}</div>
-  <div class="card" style="margin-top:18px"><h3>Newsletter subscribers (${news.length})</h3>
-   ${news.length?`<p>${news.map(esc).join("<br>")}</p>`:'<p class="muted">No subscribers yet.</p>'}</div>
-  <div class="card" style="margin-top:18px"><h3>Support messages (${sup.length})</h3>
-   ${sup.length?sup.map(m=>`<p><strong>${esc(m.name)}</strong> (${esc(m.email)}) · ${new Date(m.when).toLocaleString()}<br>${esc(m.message)}</p>`).join("<hr>"):'<p class="muted">No messages yet.</p>'}</div>
-  <div class="card" style="margin-top:18px"><h3>Local users (${users.length})</h3>
-   ${users.length?`<table><tr><th>Name</th><th>Email</th><th>Joined</th></tr>${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${new Date(u.created).toLocaleDateString()}</td></tr>`).join("")}</table>`:'<p class="muted">No local accounts yet.</p>'}
-   <p class="muted" style="margin-top:12px">Content management: career articles live in <code>tools/build-pages.py</code> and publish as static pages; AI usage and payments activate with the production backend keys (see README).</p></div>
+   <p id="fixOut" style="font-weight:800;font-size:1.2rem;margin:12px 0">—</p>
+   <button class="btn btn-primary" onclick="AW.genNameFix()">Generate correction code</button></div>`;
+ else body=`<div class="card"><h3>🗂 Data</h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.exportData()">Export all local data (JSON)</button>
+   <button class="btn btn-danger btn-sm" onclick="AW.clearDemoData()">Clear demo data</button>
+   <button class="btn btn-ghost btn-sm" onclick="AW.lockAdmin()">Lock admin</button></div></div>
+   <div class="card" style="margin-top:18px"><h3>Local users (${users.length})</h3>
+   ${users.length?`<table><tr><th>Name</th><th>Email</th></tr>${users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td></tr>`).join("")}</table>`:'<p class="muted">No local accounts yet.</p>'}</div>
+   <div class="card" style="margin-top:18px"><h3>Newsletter (${news.length}) · Waitlist (${wait.length})</h3>
+   <p>${[...news,...wait].map(esc).join("<br>")||"—"}</p></div>`;
+ return`<section class="section"><div class="wrap">
+  <p class="eyebrow">Admin</p><h1 style="font-size:2.4rem">Applywork Admin</h1>
+  ${nav}${body}
  </div></section>`}
 function bindAdmin(){const f=$("#adminGate");if(!f)return;
  f.addEventListener("submit",async e=>{e.preventDefault();const pass=$("#adminPass").value,hash=await sha256("admin:"+pass);
@@ -1209,7 +1213,7 @@ const TITLES={home:"Applywork — Free CV Maker & AI Resume Builder",templates:"
  pricing:"Pricing — Applywork",builder:"CV Builder — Applywork",dashboard:"My Dashboard — Applywork",
  admin:"Admin — Applywork",privacy:"Privacy Policy — Applywork",terms:"Terms & Conditions — Applywork",
  support:"Contact & Support — Applywork"};
-function currentRoute(){let h=(location.hash||"#home").replace("#","").split("?")[0];if(h==="build")h="builder";return ROUTES[h]?h:"home"}
+function currentRoute(){let h=(location.hash||"#home").replace("#","").split("?")[0];if(h==="build")h="builder";if(h.startsWith("admin"))h="admin";return ROUTES[h]?h:"home"}
 function route(){const r=currentRoute();
  $("#app").innerHTML=ROUTES[r]();document.title=TITLES[r];
  $$(".main-nav a").forEach(a=>a.classList.toggle("active",a.dataset.route===r));
