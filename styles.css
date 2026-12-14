@@ -368,3 +368,8 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
  #printArea .cv-side{min-height:297mm}
  .tpl-burgundy .cv-side{background:#881337}
 }
+/* fill the A4 page: spread sections over full height */
+.cv-doc.layout-sidebar .cv-side,.cv-doc.layout-sidebar .cv-maincol{display:flex;flex-direction:column;height:100%}
+.cv-doc.layout-sidebar .cv-side>section,.cv-doc.layout-sidebar .cv-maincol>section{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;padding-top:.6em}
+.cv-doc.layout-classic .cv-inner,.cv-doc.layout-twocol .cv-inner{display:flex;flex-direction:column;height:100%}
+.cv-doc.layout-classic .cv-inner>section{flex:1 1 auto}

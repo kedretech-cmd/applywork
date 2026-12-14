@@ -252,8 +252,8 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
  const x=s=>esc(s||"");
  const run=(text,o={})=>`<w:r><w:rPr>${o.b?"<w:b/>":""}${o.i?"<w:i/>":""}<w:color w:val="${o.color||mainFg}"/><w:sz w:val="${o.sz||21}"/><w:rFonts w:ascii="${o.font||"Calibri"}" w:hAnsi="${o.font||"Calibri"}"/></w:rPr><w:t xml:space="preserve">${x(text)}</w:t></w:r>`;
  const para=(text,o={})=>`<w:p><w:pPr><w:spacing w:before="${o.before||40}" w:after="${o.after||40}"/>${o.align?`<w:jc w:val="${o.align}"/>`:""}${o.border?`<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="4" w:color="${o.border}"/></w:pBdr>`:""}</w:pPr>${run(text,o)}</w:p>`;
- const bullet=(text,color)=>`<w:p><w:pPr><w:ind w:left="300" w:hanging="150"/><w:spacing w:after="30"/></w:pPr>${run("•  "+text,{color:color||mainFg,sz:20})}</w:p>`;
- const heading=(text,color,border)=>para(text.toUpperCase(),{b:true,sz:23,color:color,before:220,after:90,border:border});
+ const bullet=(text,color)=>`<w:p><w:pPr><w:ind w:left="300" w:hanging="150"/><w:spacing w:before="90" w:after="90"/></w:pPr>${run("•  "+text,{color:color||mainFg,sz:23})}</w:p>`;
+ const heading=(text,color,border)=>para(text.toUpperCase(),{b:true,sz:27,color:color,before:520,after:160,border:border});
  // photo
  let photoXml="",photoPart=null;
  if(p.photo&&d.showPhoto!==false&&/^data:image\/(jpeg|png);base64,/.test(p.photo)){
@@ -265,7 +265,7 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
   photoXml=`<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Profile photo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="photo.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`}
  const order=cv.order&&cv.order.length?cv.order:["summary","experience","education","skills"];
  const section=(key,fg,headColor,border)=>{
-  if(key==="summary"&&cv.summary)return heading("Professional Summary",headColor,border)+para(cv.summary,{color:fg,sz:21});
+  if(key==="summary"&&cv.summary)return heading("Professional Summary",headColor,border)+para(cv.summary,{color:fg,sz:24});
   if(key==="experience"&&cv.experience.length){let s=heading("Work Experience",headColor,border);
    cv.experience.forEach(e=>{s+=para(e.title,{b:true,sz:22,color:fg,before:140,after:10})
     +para([e.company,e.location].filter(Boolean).join(" · "),{b:true,sz:20,color:headColor,after:10})
@@ -292,8 +292,8 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
   const sideKeys=["skills",...order.filter(k=>["languages","certifications","memberships","hobbies"].includes(k))];
   const mainKeys=order.filter(k=>!sideKeys.includes(k));
   const side=photoXml
-   +para(p.fullName||"Your Name",{b:true,sz:34,color:sideFg,align:"center",after:30})
-   +para(p.title||"",{b:true,sz:22,color:light?accent:sideFg,align:"center",after:120})
+   +para(p.fullName||"Your Name",{b:true,sz:40,color:sideFg,align:"center",after:30})
+   +para(p.title||"",{b:true,sz:26,color:light?accent:sideFg,align:"center",after:120})
    +contact.map(c=>para(c,{sz:18,color:sideFg,align:"center",after:20})).join("")
    +[...new Set(sideKeys)].map(k=>section(k,sideFg,sideFg,light?accent:sideFg)).join("");
   const main=mainKeys.map(k=>section(k,mainFg,mainDark?"FFFFFF":accent,accent)).join("")||para("",{});
