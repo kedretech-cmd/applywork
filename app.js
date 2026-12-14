@@ -319,9 +319,15 @@ function buildDocx(cv){const p=cv.personal,t=tplOf(cv),d=cv.design||{};
 const payDetails=()=>store.get("aw_paydetails",{priceEtb:"1,500",priceUsdt:"10",telebirr:"0982923434",telebirrName:"Kedre",cbe:"1000189574804",cbeName:"Kedre Seman",usdt:"TLwB2hgehcmrNLysWUgdoF6J8om9xeEkUG",usdtNetwork:"TRC20"});
 const isPremiumTpl=cv=>!!tplOf(cv).premium;
 const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_"+s.email,false))};
+const premiumName=()=>{const s=session();return s?store.get("aw_premium_name_"+s.email,""):""};
 async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
  return ("AW-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
-function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return true;
+function premiumGate(){ensureCV();
+ if(isPremiumTpl(B)&&premiumUnlocked()){const ln=premiumName();
+  if(ln&&B.personal.fullName.trim().toLowerCase()!==ln.trim().toLowerCase()){
+   toast("Premium ለ"+ln+" ብቻ ነው። ስም መቀየር አይቻልም።");B.personal.fullName=ln;saveCV();rerenderBuilder();return false}
+  return true}
+ if(!isPremiumTpl(B))return true;
  const s=session();
  if(!s){toast("Premium template — please sign in first, then pay to download.");authModal("in");return false}
  const d=payDetails();
@@ -335,6 +341,8 @@ function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return 
  <div class="card" style="margin:12px 0;background:#f0f9ff"><h3>💬 Chat with Admin</h3>
  <p>ከከፈሉ በኋላ screenshot ወይም transaction ID እዚህ chat ላይ ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
  <button class="btn btn-primary" style="width:100%" onclick="AW.openChat()">💬 Open Chat with Admin</button></div>
+ <div class="field"><label>Real full name (እውነተኛ ሙሉ ስም)</label><input id="unlockName" placeholder="e.g. Abebe Kebede" autocomplete="name">
+ <small class="muted">⚠ ስምዎ አንድ ጊዜ ብቻ ይገባል። በደንብ ያረጋግጡ — ከተቀመጠ በኋላ መቀየር አይቻልም፣ Premium ለዚህ ስም ብቻ ይሠራል።</small></div>
  <div class="field"><label>Unlock code</label><input id="unlockCode" placeholder="AW-XXXX-XXXX-XXXX" autocomplete="off"></div>
  <p class="form-msg" id="unlockMsg" role="alert"></p>
  <button class="btn btn-primary" style="width:100%" onclick="AW.redeemUnlock()">Unlock Premium Download</button>
@@ -628,7 +636,9 @@ function builderPage(){ensureCV();const p=B.personal,d=B.design;const cvs=loadCV
     <p class="muted" style="font-size:.88rem">Changes save automatically in this browser${session()?" under your account":" as a guest — sign in to keep CVs under your name"}.</p></div>
 
    <div class="form-section"><h3>1 · Personal Information</h3>
-    <div class="row2">${field("Full name","personal.fullName",p.fullName,'autocomplete="name"')}${field("Professional title","personal.title",p.title,'placeholder="e.g. Software Developer"')}</div>
+    <div class="row2">${premiumUnlocked()&&premiumName()
+   ?`<div class="field"><label>Full name 🔒</label><input value="${esc(premiumName())}" readonly title="Premium name — cannot be changed"><small class="muted">Premium ስም ተቆልፏል — መቀየር አይቻልም።</small></div>`
+   :field("Full name","personal.fullName",p.fullName,'autocomplete="name"')}${field("Professional title","personal.title",p.title,'placeholder="e.g. Software Developer"')}</div>
     <div class="row2">${field("Email address","personal.email",p.email,'type="email"')}${field("Phone number","personal.phone",p.phone,'type="tel"')}</div>
     ${field("City & country","personal.location",p.location,'placeholder="Addis Ababa, Ethiopia"')}
     <div class="row2">${field("Website (optional)","personal.website",p.website)}${field("LinkedIn (optional)","personal.linkedin",p.linkedin)}</div>
@@ -852,7 +862,9 @@ function adminPage(){const hasPass=!!store.get("aw_admin_hash",null);
    <button class="btn btn-primary btn-sm" onclick="AW.savePayDetails()">Save payment & Google settings</button>
    <h3 style="margin-top:26px">Customer chats</h3><button class="btn btn-primary btn-sm" onclick="awOpenChat(true)">💬 Open Customer Chats</button><h3 style="margin-top:26px">Generate customer unlock code</h3>
    <div class="row2"><div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
-   <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
+   <div class="field"><label>Real full name (እውነተኛ ሙሉ ስም)</label><input id="unlockName" placeholder="e.g. Abebe Kebede" autocomplete="name">
+ <small class="muted">⚠ ስምዎ አንድ ጊዜ ብቻ ይገባል። በደንብ ያረጋግጡ — ከተቀመጠ በኋላ መቀየር አይቻልም፣ Premium ለዚህ ስም ብቻ ይሠራል።</small></div>
+ <div class="field"><label>Unlock code</label><p id="unlockOut" style="font-weight:800;font-size:1.1rem;margin:8px 0">—</p></div></div>
    <button class="btn btn-primary btn-sm" onclick="AW.genUnlockCode()">Generate code</button></div>
   <div class="card" style="margin-top:26px"><h3>Premium waitlist (${wait.length})</h3>
    ${wait.length?`<p>${wait.map(esc).join("<br>")}</p>`:'<p class="muted">No sign-ups yet.</p>'}</div>
@@ -1027,9 +1039,14 @@ const AW={
   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done).catch(()=>toast(txt));
   else toast(txt)},
  async redeemUnlock(){const s=session();if(!s)return;
+  const name=($("#unlockName")?.value||"").trim().replace(/\s+/g," ");
+  if(name.split(" ").length<2){$("#unlockMsg").textContent="እውነተኛ ሙሉ ስምዎን ያስገቡ (ስም + የአባት ስም)።";return}
+  if(!confirm("ስምዎ: "+name+"\n\nበደንብ አረጋግጠዋል? ይህ ስም አንድ ጊዜ ብቻ ይቀመጣል፣ በኋላ መቀየር አይቻልም።"))return;
   const code=($("#unlockCode").value||"").trim().toUpperCase();
   const expected=await unlockCodeFor(s.email);
-  if(code===expected){store.set("aw_premium_"+s.email,true);closeModal();toast("Premium unlocked! አሁን download ማድረግ ይችላሉ።");rerenderBuilder()}
+  if(code===expected){store.set("aw_premium_"+s.email,true);store.set("aw_premium_name_"+s.email,name);
+   ensureCV();B.personal.fullName=name;saveCV();
+   closeModal();toast("Premium unlocked ለ"+name+"! አሁን download ማድረግ ይችላሉ።");rerenderBuilder()}
   else{$("#unlockMsg").textContent="Codeው ትክክል አይደለም። ክፍያዎ ከተረጋገጠ በኋላ admin የሚሰጥዎትን code ያስገቡ።"}},
  savePayDetails(){store.set("aw_paydetails",{priceEtb:$("#payEtb").value,priceUsdt:$("#payUsdt").value,
   telebirr:$("#payTelebirr").value,telebirrName:$("#payTelebirrName").value,cbe:$("#payCbe").value,cbeName:$("#payCbeName").value,
