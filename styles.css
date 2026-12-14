@@ -375,3 +375,5 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
 .cv-doc.layout-classic .cv-inner>section{flex:1 1 auto}
 .nav-signin{display:none}
 @media(max-width:860px){.nav-signin{display:block;font-weight:700;color:var(--blue)}}
+#chatFab{position:fixed;right:18px;bottom:18px;z-index:115;width:56px;height:56px;border-radius:50%;background:#229ed9;color:#fff;display:grid;place-items:center;font-size:1.5rem;box-shadow:0 10px 28px rgba(20,43,74,.35);text-decoration:none}
+@media print{#chatFab{display:none!important}}

@@ -332,7 +332,12 @@ function premiumGate(){ensureCV();if(!isPremiumTpl(B)||premiumUnlocked())return 
  <div class="card" style="margin:12px 0"><h3>1 · Telebirr</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="cursor:pointer;font-size:1.1rem" title="Tap to copy" onclick="AW.copyAccount('${esc(d.telebirr)}',this)">${esc(d.telebirr)}</b>${d.telebirrName?`<br><small class="muted">${esc(d.telebirrName)}</small>`:""}</span><button class="btn btn-ghost btn-sm" onclick="AW.copyAccount('${esc(d.telebirr)}',this)">Copy</button></p></div>
  <div class="card" style="margin:12px 0"><h3>2 · CBE (Commercial Bank of Ethiopia)</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="cursor:pointer;font-size:1.1rem" title="Tap to copy" onclick="AW.copyAccount('${esc(d.cbe)}',this)">${esc(d.cbe)}</b>${d.cbeName?`<br><small class="muted">${esc(d.cbeName)}</small>`:""}</span><button class="btn btn-ghost btn-sm" onclick="AW.copyAccount('${esc(d.cbe)}',this)">Copy</button></p></div>
  <div class="card" style="margin:12px 0"><h3>3 · Binance USDT (${esc(d.usdtNetwork||"TRC20")})</h3><p style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="word-break:break-all;cursor:pointer" title="Tap to copy" onclick="AW.copyAccount('${esc(d.usdt)}',this)">${d.usdt?esc(d.usdt):"USDT address በTelegram ይጠይቁ @kedres"}</span>${d.usdt?`<button class="btn btn-ghost btn-sm" style="flex:none" onclick="AW.copyAccount('${esc(d.usdt)}',this)">Copy</button>`:""}</p></div>
- <p><strong>ከከፈሉ በኋላ</strong> screenshot ወይም transaction ID ወደ <a href="https://t.me/kedres" target="_blank" rel="noopener">Telegram @kedres</a> ወይም <a href="https://wa.me/251908195656" target="_blank" rel="noopener">WhatsApp</a> ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
+ <div class="card" style="margin:12px 0;background:#f0f9ff"><h3>💬 Chat with Admin</h3>
+ <p>ከከፈሉ በኋላ screenshot ወይም transaction ID እዚህ chat ላይ ይላኩ። Admin ካረጋገጠ በኋላ የunlock code ይሰጥዎታል።</p>
+ <div style="display:flex;gap:10px;flex-wrap:wrap">
+  <a class="btn btn-primary" href="https://t.me/kedres" target="_blank" rel="noopener">✈ Telegram Chat</a>
+  <a class="btn" style="background:#25d366;color:#fff" href="https://wa.me/251908195656?text=${encodeURIComponent("ሰላም፣ ለApplywork Premium ከፍያለሁ። Screenshot እልካለሁ።")}" target="_blank" rel="noopener">WhatsApp Chat</a>
+ </div></div>
  <div class="field"><label>Unlock code</label><input id="unlockCode" placeholder="AW-XXXX-XXXX-XXXX" autocomplete="off"></div>
  <p class="form-msg" id="unlockMsg" role="alert"></p>
  <button class="btn btn-primary" style="width:100%" onclick="AW.redeemUnlock()">Unlock Premium Download</button>
