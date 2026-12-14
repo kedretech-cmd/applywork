@@ -373,3 +373,5 @@ h1,h2,h3,p,li,a,td,th{overflow-wrap:break-word}
 .cv-doc.layout-sidebar .cv-side>section,.cv-doc.layout-sidebar .cv-maincol>section{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;padding-top:.6em}
 .cv-doc.layout-classic .cv-inner,.cv-doc.layout-twocol .cv-inner{display:flex;flex-direction:column;height:100%}
 .cv-doc.layout-classic .cv-inner>section{flex:1 1 auto}
+.nav-signin{display:none}
+@media(max-width:860px){.nav-signin{display:block;font-weight:700;color:var(--blue)}}
