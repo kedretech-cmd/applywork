@@ -362,7 +362,7 @@ function authModal(mode){mode=mode||"in";const s=session();
   <p class="form-msg" id="authMsg" role="alert"></p>
   <button class="btn btn-primary" style="width:100%" type="submit">${mode==="up"?"Create Free Account":"Sign In"}</button>
  </form>
- <button class="btn btn-ghost" style="width:100%;margin-top:10px" onclick="AW.googleSignIn()">Continue with Google</button><div id="googleBtn" style="margin-top:10px;display:flex;justify-content:center"></div>
+ <div id="googleBtn" style="margin-top:14px;display:flex;justify-content:center;min-height:44px"></div>
  <p class="muted" style="margin-top:14px">${mode==="up"?`Already have an account? <a href="#" onclick="AW.authModal('in');return false">Sign in</a>`:`New to Applywork? <a href="#" onclick="AW.authModal('up');return false">Create a free account</a> · <a href="#" onclick="AW.forgot();return false">Forgot password?</a>`}</p>
  <p class="muted" style="font-size:.88rem">Accounts currently live in this browser only, until cloud accounts launch. Your password is stored as a SHA-256 hash, never in plain text.</p>`);
  $("#authForm").addEventListener("submit",async e=>{e.preventDefault();
@@ -377,7 +377,7 @@ function authModal(mode){mode=mode||"in";const s=session();
   else{const u=users.find(u=>u.email===email);
    if(!u||u.hash!==hash){msg.textContent="Email or password not recognised in this browser.";return}
    store.set("aw_session",{name:u.name,email});toast("Welcome back, "+u.name.split(" ")[0]+"!")}
-  currentCVId=store.get("aw_current_"+ownerKey(),null);closeModal();updateAuthBtn();route()})}
+  currentCVId=store.get("aw_current_"+ownerKey(),null);closeModal();updateAuthBtn();route()})};AW.googleSignIn()
 function forgot(){openModal(`${modalHead("Password recovery")}
  <p>Cloud password recovery by email launches with cloud accounts. For now, accounts live in this browser — if you cannot sign in, you can keep building as a guest and create a new local account; your guest CVs stay available.</p>
  <button class="btn btn-primary" onclick="AW.authModal('up')">Create a new local account</button>`)}
