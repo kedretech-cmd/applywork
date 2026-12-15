@@ -426,7 +426,7 @@ function updateAuthBtn(){const s=session();$("#authBtn").textContent=s?s.name.sp
 function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFav=favs().includes(t.id);
  return`<article class="card tpl-card"><div class="tpl-preview">${renderCV(sample)}</div>
  <div class="tpl-meta"><h3>${esc(t.name)}</h3>
- ${isTplPremium(t)?'<span class="badge premium">★ Premium</span> ':'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
+ ${tplPrice(t)>0?`<span class="badge premium">★ $${tplPrice(t)} · ${priceBirr(tplPrice(t))} ብር</span> `:'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> ${t.ats?'<span class="badge">ATS-Friendly</span>':""} <span class="badge gray">${esc(t.level)}</span>
  <p class="muted">${esc(t.desc)}</p>
  <div class="tpl-actions"><button class="btn btn-ghost btn-sm" onclick="AW.previewTemplate('${t.id}')">Preview</button>
  <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use This Template</button>
@@ -880,7 +880,7 @@ function adminPage(){
    <div class="grid grid-3">${TEMPLATES.map(t=>{const s=sampleCV();s.template=t.id;return`<article class="card tpl-card">
     <div class="tpl-preview">${renderCV(s)}</div>
     <div class="tpl-meta"><h3>${esc(t.name)}</h3>
-    ${isTplPremium(t)?'<span class="badge premium">★ Premium</span>':'<span class="badge">Free</span>'}
+    ${tplPrice(t)>0?`<span class="badge premium">★ $${tplPrice(t)} · ${priceBirr(tplPrice(t))} ብር</span>`:'<span class="badge">Free</span>'}
     <span class="badge gray">${esc(t.cat)}</span>
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
      <select onchange="AW.setTemplatePrice('${t.id}',this.value)" aria-label="Price">
@@ -978,7 +978,7 @@ const AW={
   list=on?list.filter(x=>x!==id):[...list,id];store.set("aw_favs_"+ownerKey(),list);
   toast(on?"Removed from saved templates.":"Template saved to your dashboard.");route()},
  previewTemplate(id){const t=TEMPLATES.find(x=>x.id===id);const s=sampleCV();s.template=id;
-  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} ${isTplPremium(t)?'<span class="badge premium">★ Premium</span> ':'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
+  openModal(`${modalHead(t.name)}<p>${t.ats?'<span class="badge">ATS-Friendly</span>':""} ${tplPrice(t)>0?`<span class="badge premium">★ $${tplPrice(t)} · ${priceBirr(tplPrice(t))} ብር</span> `:'<span class="badge">Free</span> '}<span class="badge blue">${esc(t.cat)}</span> <span class="badge gray">${esc(t.level)}</span></p>
   <p class="muted">${esc(t.desc)} Preview uses sample content — your details will flow in.</p>
   <div style="max-width:520px;margin:0 auto">${renderCV(s)}</div>
   <p style="text-align:center;margin-top:18px"><button class="btn btn-primary" onclick="AW.useTemplate('${id}')">Use This Template</button></p>`,true)},
