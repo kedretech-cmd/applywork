@@ -1168,7 +1168,14 @@ const AW={
   $("#unlockOut").textContent=await unlockCodeFor(email,$("#unlockTier")?.value||10)},
  downloadPDF(){if(!premiumGate())return;ensureCV();$("#printArea").innerHTML=renderCV(B,{fontSize:B.design.fontSize});
   toast("Choose “Save as PDF” in the print dialog for a print-ready A4 file.");setTimeout(()=>window.print(),350)},
- downloadDOCX(){if(!premiumGate())return;ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
+ downloadDOCX(){ensureCV();
+  if(tplPrice(tplOf(B))===0&&paidTier()===0){
+   openModal(`${modalHead("DOCX download")}
+   <p>Free template <strong>PDF ብቻ</strong> download ይደረጋል። DOCX (Word) ለማውረድ Premium template ($1 or 100 ብር ጀምሮ) ወይም Pro ($10 or 1,500 ብር) ይግዙ።</p>
+   <div style="display:flex;gap:9px;flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="AW.closeModal();AW.downloadPDF()">⬇ Download PDF</button>
+    <a class="btn btn-ghost" href="#templates" onclick="AW.closeModal()">Premium templates እይ</a></div>`,true);return}
+  if(!premiumGate())return;ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download=(B.personal.fullName||B.name||"Applywork-CV").replace(/[^\w -]+/g,"").trim().replace(/\s+/g,"-")+"-CV.docx";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("Word document downloaded.")},
  /* AI tools */
