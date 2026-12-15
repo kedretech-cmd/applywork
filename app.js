@@ -171,7 +171,8 @@ function cvPlainText(cv){const p=cv.personal;let out=[p.fullName,p.title,[p.emai
 
 /* ---------- AI: server proxy first, local writing engine fallback ---------- */
 async function aiAssist(task,prompt,localFn){
- try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,prompt})});
+ try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);
+  const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,prompt}),signal:ctl.signal});
   if(r.ok){const j=await r.json();if(j&&j.text)return j.text.trim()}}catch(e){/* offline / static preview */}
  return localFn()}
 const isPro=()=>paidTier()>=10;
