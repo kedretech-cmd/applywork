@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const full = `${SYSTEM}\n\nTask: ${task}\n\n${prompt}`;
   try {
     if (process.env.GEMINI_API_KEY) {
-      const models = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"].filter(Boolean);
+      const models = [process.env.GEMINI_MODEL, "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-2.5-flash"].filter(Boolean);
       let r = null;
       for (const model of models) {
         r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
