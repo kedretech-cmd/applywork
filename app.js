@@ -445,7 +445,7 @@ function pricingCards(){
   <div class="price">$10<small> — one-time payment</small></div>
   <p class="muted">Pay once via Telebirr, CBE or Binance USDT. Send your screenshot in the on-site chat and admin unlocks Premium for your account.</p>
   <ul class="check-list"><li>Exclusive premium templates</li><li>Advanced AI rewriting</li>
-  <li>Unlimited AI generations</li><li>Cloud sync across devices</li><li>Advanced design controls</li>
+  <li>AI writing with Gemini</li><li>Premium PDF &amp; DOCX downloads</li><li>Advanced design controls</li>
   <li>Priority support</li></ul>
   <button class="btn btn-navy" style="width:100%" onclick="awOpenChat(false)">💬 Get Premium — Chat with Admin</button>
   </article></div>`}
