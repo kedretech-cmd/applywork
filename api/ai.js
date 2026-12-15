@@ -21,7 +21,7 @@ export default async function handler(req, res) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
           body: JSON.stringify({ contents: [{ parts: [{ text: full }] }],
-            generationConfig: { temperature: 0.6, maxOutputTokens: task === "cv-draft" ? 700 : 900, thinkingConfig: { thinkingBudget: 0 } } }),
+            generationConfig: { temperature: 0.6, maxOutputTokens: task === "cv-draft" ? 700 : 900 } }),
         });
         if (r.ok) break;
       }
