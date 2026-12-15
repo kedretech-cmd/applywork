@@ -654,7 +654,7 @@ function builderPage(){ensureCV();if(premiumUnlocked()&&premiumName()&&B.persona
   <label class="sr" for="cvSwitcher">My CVs</label>
   <select id="cvSwitcher" onchange="AW.switchCV(this.value)">${cvs.map(c=>`<option value="${c.id}" ${c.id===B.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
   <label class="sr" for="tplSelect">Template</label>
-  <select id="tplSelect" onchange="AW.changeTemplate(this.value)">${visibleTemplates().map(t=>`<option value="${t.id}" ${t.id===B.template?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+  <select id="tplSelect" onchange="AW.changeTemplate(this.value)">${visibleTemplates().map(t=>`<option value="${t.id}" ${t.id===B.template?"selected":""}>${esc(t.name)} — ${tplPrice(t)>0?"★ $"+tplPrice(t)+" or "+priceBirr(tplPrice(t))+" ብር":"Free"}</option>`).join("")}</select>
   <button class="btn btn-ghost btn-sm" id="undoBtn" onclick="AW.undo()">↶ Undo</button>
   <button class="btn btn-ghost btn-sm" id="redoBtn" onclick="AW.redo()">↷ Redo</button>
   <span class="save-status" id="saveStatus">✓ Autosave on</span>
