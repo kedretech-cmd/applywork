@@ -118,7 +118,7 @@ const hiddenTemplates=()=>store.get("aw_tpl_hidden",[]);
 const tplPremiumOverrides=()=>store.get("aw_tpl_premium",{});
 const isTplPremium=t=>{const o=tplPremiumOverrides();return t.id in o?!!o[t.id]:!!t.premium};
 const tplPrice=t=>{const o=store.get("aw_tpl_price",{});if(t.id in o)return +o[t.id];
- return t.price!=null?t.price:(isTplPremium(t)?10:0)};
+ return t.price!=null?t.price:(isTplPremium(t)?2:0)};
 const priceBirr=usd=>usd>=10?"1,500":String(usd*100);
 const paidTier=()=>{const s=session();if(!s)return 0;
  const v=store.get("aw_paid_tier_"+s.email,null);
@@ -348,7 +348,7 @@ function premiumGate(){ensureCV();const need=tplPrice(tplOf(B));
  const s=session();
  if(!s){toast("Premium template — please sign in first, then pay to download.");authModal("in");return false}
  const d=payDetails();
- const priceLine=priceBirr(need)+" ብር / "+need+" USDT";
+ const priceLine="$"+need+" or "+priceBirr(need)+" ብር";
  openModal(`${modalHead("★ Premium template")}
  <p><strong>${esc(tplOf(B).name)}</strong> Premium template ነው። CVዎን እንደፈለጉ መቀየር ይችላሉ — download ለማድረግ ክፍያ ይፈጽሙ።</p>
  <p style="font-size:1.15rem"><strong>ዋጋ: ${esc(priceLine)}</strong></p>
@@ -433,7 +433,7 @@ function templateCard(t){const sample=sampleCV();sample.template=t.id;const isFa
  <button class="fav-btn ${isFav?"on":""}" onclick="AW.toggleFav('${t.id}',this)" aria-label="Save ${esc(t.name)} to favourites" aria-pressed="${isFav}">${isFav?"♥ Saved":"♡ Save"}</button></div></div></article>`}
 function faqHTML(items){return`<div class="faq">${items.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${a}</p></details>`).join("")}</div>`}
 const FAQS=[
- ["Is Applywork really free?","Yes — the CV builder, free templates, AI writing help, cover letter generator, ATS checker and PDF/DOCX downloads are free to use. Premium (exclusive templates and advanced features) is a one-time $10 payment — 1,500 ብር via Telebirr or CBE, or 10 USDT. There is no subscription and nothing is charged without you choosing to pay."],
+ ["Is Applywork really free?","Yes — the CV builder, free templates, AI writing help, cover letter generator, ATS checker and PDF/DOCX downloads are free to use. Premium templates are $1 or 100 ብር and $2 or 200 ብር (paid once via Telebirr, CBE or Binance USDT); paying unlocks that price and below — $1 does not unlock a $2 template. Pro ($10 or 1,500 ብር) adds all templates, AI for CV and cover letter, AI help everywhere and up to 5 real-name edits. There is no subscription and nothing is charged without you choosing to pay."],
  ["Will my CV pass ATS screening?","Our ATS-friendly templates use clear headings, standard section names and clean single-column or well-structured layouts that applicant tracking systems parse reliably. No tool can guarantee passing every ATS, because each employer configures theirs differently — use our ATS checker and job matcher to tailor keywords honestly to each role."],
  ["Can I download my CV as PDF and Word?","Yes. Download a print-ready A4 PDF, or a real .docx file you can keep editing in Microsoft Word, Google Docs or LibreOffice. Both preserve your content and structure."],
  ["Does the AI invent experience for me?","No. Applywork's writing help rewrites and strengthens what you provide and suggests skills for your profession. Where a number would help, it leaves a placeholder like [X]% for you to replace with your real figure."],
@@ -448,9 +448,9 @@ function pricingCards(){
   <li>Multiple CV versions</li><li>PDF &amp; DOCX downloads — no watermark</li></ul>
   <a class="btn btn-primary" href="#builder" style="width:100%">Create My CV — Free</a></article>
  <article class="card price-card featured"><span class="badge premium">★ Premium</span><h3>Premium</h3>
-  <div class="price">$10<small> — one-time payment</small></div>
-  <p class="muted">Pay once via Telebirr, CBE or Binance USDT. Send your screenshot in the on-site chat and admin unlocks Premium for your account.</p>
-  <ul class="check-list"><li>Exclusive premium templates</li><li>Advanced AI rewriting</li>
+  <div class="price">$1–$2<small> templates · Pro $10 or 1,500 ብር</small></div>
+  <p class="muted">Premium templates are $1 or 100 ብር and $2 or 200 ብር. Pay once via Telebirr, CBE or Binance USDT, send your screenshot in the on-site chat, and admin unlocks that price level — a $1 payment cannot download a $2 template. <strong>Pro ($10 or 1,500 ብር)</strong> is different: all templates, AI for CV and cover letter, AI help everywhere, and up to 5 real-name edits — for pro users.</p>
+  <ul class="check-list"><li>Premium templates $1 or 100 ብር / $2 or 200 ብር</li><li>Pro: AI for CV &amp; cover letter</li><li>Pro: AI help everywhere</li><li>Pro: up to 5 real-name edits</li>
   <li>AI writing with Gemini</li><li>Premium PDF &amp; DOCX downloads</li><li>Advanced design controls</li>
   <li>Priority support</li></ul>
   <button class="btn btn-navy" style="width:100%" onclick="awOpenChat(false)">💬 Get Premium — Chat with Admin</button>
@@ -526,7 +526,7 @@ function homePage(){const sample=sampleCV();
 
  <section class="section soft"><div class="wrap center"><p class="eyebrow">Pricing</p>
   <h2>Free to build. Premium when you're ready.</h2>
-  <p class="lead">Build and download free. Premium is a one-time $10 (1,500 ብር) — no subscription, pay once and it is yours.</p>
+  <p class="lead">Build and download free. Premium templates start at $1 or 100 ብር (up to $10 or 1,500 ብር) — one-time payment, no subscription.</p>
   <div style="margin-top:32px;text-align:left">${pricingCards()}</div></div></section>
 
  <section class="section"><div class="wrap" style="max-width:820px"><p class="eyebrow center">FAQ</p>
@@ -575,13 +575,13 @@ function advicePage(){return`<section class="section"><div class="wrap">
 
 function pricingPage(){return`<section class="section"><div class="wrap center">
  <p class="eyebrow">Pricing</p><h1 style="font-size:clamp(2rem,4vw,3rem)">Simple, honest pricing</h1>
- <p class="lead">Build, improve and download your CV free. Premium is a one-time $10 payment (1,500 ብር via Telebirr or CBE, or 10 USDT via Binance) — no subscription, no recurring charges.</p>
+ <p class="lead">Build, improve and download your CV free. Premium templates are priced from $1 or 100 ብር up to $10 or 1,500 ብር, paid once via Telebirr, CBE or Binance USDT — no subscription, no recurring charges.</p>
  <div style="margin-top:36px;text-align:left">${pricingCards()}</div>
  <div style="max-width:820px;margin:52px auto 0;text-align:left"><h2 class="center">Pricing questions</h2>
  ${faqHTML([FAQS[0],
-  ["How do I pay for Premium?","Choose a ★ Premium template and tap Download, or chat with admin using the 💬 button. Pay 1,500 ብር via Telebirr or CBE, or 10 USDT via Binance, send your screenshot or transaction ID in the chat, and admin unlocks Premium for your account."],
-  ["What happens to my CVs if I buy Premium?","Your existing CVs remain yours and stay editable. Free features stay free; Premium adds exclusive templates and advanced features to the same account."],
-  ["Is Premium a subscription?","No. Premium is a one-time payment — there is no recurring charge and nothing to cancel."]])}
+  ["How do I pay for Premium?","Choose a ★ Premium template and tap Download, or chat with admin using the 💬 button. Pay the price shown on that template (for example $1 or 100 ብር, or $10 or 1,500 ብር) via Telebirr, CBE or Binance USDT, send your screenshot or transaction ID in the chat, and admin unlocks that price level for your account. Templates priced above what you paid stay locked until you pay their price."],
+  ["What happens to my CVs if I buy Premium?","Your existing CVs remain yours and stay editable. Free features stay free; Premium unlocks templates up to the price you paid on the same account."],
+  ["Is Premium a subscription?","No. Each Premium price level is a one-time payment — there is no recurring charge and nothing to cancel."]])}
  </div></div></section>`}
 
 /* ---------- CV builder ---------- */
@@ -832,7 +832,7 @@ function dashboardPage(){const s=session();const cvs=loadCVs(),letters=loadLette
      <button class="btn btn-primary btn-sm" onclick="AW.useTemplate('${t.id}')">Use</button></div>`).join(""):`<p class="muted">Tap ♡ Save on any template to keep it here.</p>`}</div>
    <div class="card"><h3>Recent Documents</h3>${recent.length?recent.map(r=>`<p><span class="badge gray">${r.kind}</span> ${esc(r.name)} <span class="muted">· ${new Date(r.when).toLocaleDateString()}</span></p>`).join(""):`<p class="muted">Nothing yet.</p>`}</div>
    <div class="card"><h3>Subscription</h3><p><span class="badge">Free plan — active</span></p>
-    ${premiumUnlocked()?'<p class="muted">★ Premium is active on this account.</p>':'<p class="muted">Premium is a one-time $10 (1,500 ብር / 10 USDT). <a href="#pricing">See Premium</a>.</p>'}</div>
+    ${premiumUnlocked()?'<p class="muted">★ Premium is active on this account up to $'+paidTier()+' or '+priceBirr(paidTier())+' ብር templates.</p>':'<p class="muted">Premium templates start at $1 or 100 ብር. <a href="#pricing">See Premium</a>.</p>'}</div>
    <div class="card"><h3>Account Settings</h3>
     ${s?`<div class="field"><label>Display name</label><input id="acctName" value="${esc(s.name)}"></div>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="AW.saveAccountName()">Save name</button>
@@ -946,7 +946,7 @@ function privacyPage(){return`<section class="section"><div class="wrap prose">
 </div></section>`}
 function termsPage(){return`<section class="section"><div class="wrap prose">
  <h1 style="font-size:2.4rem">Terms &amp; Conditions</h1><p class="muted">Applywork by KEDRE TECH · Last updated December 2026</p>
- <h2>The service</h2><p>Applywork provides CV templates, a CV builder, cover letter tools and AI writing assistance. The Free plan is available at no charge. Premium is offered as a one-time payment (currently $10 / 1,500 ብር / 10 USDT) with no recurring charges; the price is shown clearly before any payment. Premium is unlocked for one account and one real full name, which is confirmed once and then locked.</p>
+ <h2>The service</h2><p>Applywork provides CV templates, a CV builder, cover letter tools and AI writing assistance. The Free plan is available at no charge. Premium templates are offered at one-time prices shown on each template (from $1 or 100 ብር up to $10 or 1,500 ብር) with no recurring charges. Paying a price unlocks templates at that price and below for one account and one real full name, which is confirmed once and then locked.</p>
  <h2>Your content</h2><p>Your CVs and letters belong to you. You are responsible for their accuracy — never claim qualifications, experience or achievements you do not have. AI suggestions are drafts for you to review and edit.</p>
  <h2>No guarantees</h2><p>We design templates to be ATS-friendly and provide checking tools, but we cannot guarantee any CV will pass a particular employer's system or result in an interview or job.</p>
  <h2>Acceptable use</h2><p>Do not use Applywork to create fraudulent documents, impersonate others, or abuse the service.</p>
@@ -1121,6 +1121,13 @@ const AW={
   if(!email||name.split(" ").length<2){$("#fixOut").textContent="Email እና ትክክለኛ ሙሉ ስም አስገባ።";return}
   $("#fixOut").textContent=await nameFixCodeFor(email,name)},
  async applyNameFix(){const s=session();if(!s)return;
+  if(paidTier()>=10){const used=+store.get("aw_name_edits_"+s.email,0);
+   if(used<5){const name=prompt("Pro: አዲስ ትክክለኛ ሙሉ ስም ያስገቡ ("+(5-used)+" edit ቀርቷል):");
+    if(name&&name.trim().split(" ").length>=2){store.set("aw_name_edits_"+s.email,used+1);
+     store.set("aw_premium_name_"+s.email,name.trim().replace(/\s+/g," "));
+     ensureCV();B.personal.fullName=name.trim();persistCV(B);
+     toast("ስም ተቀይሯል። "+(4-used)+" edit ቀርቷል።");rerenderBuilder();return}
+    if(name)return}}
   const name=prompt("ትክክለኛ ሙሉ ስምዎን ያስገቡ (admin የሰጠዎት):");if(!name)return;
   const code=prompt("Admin correction code ያስገቡ (FIX-XXXX-XXXX-XXXX):");if(!code)return;
   const expected=await nameFixCodeFor(s.email,name);
