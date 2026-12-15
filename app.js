@@ -174,6 +174,17 @@ async function aiAssist(task,prompt,localFn){
  try{const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({task,prompt})});
   if(r.ok){const j=await r.json();if(j&&j.text)return j.text.trim()}}catch(e){/* offline / static preview */}
  return localFn()}
+const isPro=()=>paidTier()>=10;
+function aiGate(){if(isPro())return true;
+ const used=+store.get("aw_ai_trials",0);
+ if(used>=2){openModal(`${modalHead("★ Pro AI")}
+  <p>ነጻ AI trial 2 ጊዜ ጨርሰሃል። <strong>Pro ($10 or 1,500 ብር)</strong> unlimited AI ለCV እና cover letter፣ AI help በሁሉም ቦታ፣ ሁሉም template እና እስከ 5 real-name edit ይሰጣል።</p>
+  <button class="btn btn-primary" style="width:100%" onclick="awOpenChat(false)">💬 Get Pro — Chat with Admin</button>`,true);return false}
+ store.set("aw_ai_trials",used+1);return true}
+function setLoading(btn,on,label){if(!btn)return;
+ if(on){btn.dataset.old=btn.innerHTML;btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> '+(label||"Generating… እየተሠራ ነው")}
+ else{btn.disabled=false;if(btn.dataset.old)btn.innerHTML=btn.dataset.old}}
 const VERBS={did:"Delivered",made:"Produced",helped:"Supported",worked:"Collaborated",handled:"Managed",was:"Served as",got:"Achieved",used:"Applied",fixed:"Resolved",ran:"Led",wrote:"Authored",sold:"Generated sales of",taught:"Trained",checked:"Reviewed",gave:"Provided",kept:"Maintained",started:"Launched",built:"Developed",led:"Led",managed:"Managed",improved:"Improved",created:"Created",designed:"Designed"};
 function fixGrammar(text){let t=String(text||"").trim().replace(/\s+/g," ").replace(/\bi\b/g,"I").replace(/\s+([,.!?;:])/g,"$1");
  t=t.replace(/(^|[.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());if(t&&!/[.!?]$/.test(t))t+=".";return t}
@@ -731,7 +742,7 @@ let aiTab="generator";
 function aiPage(){const tabs=[["generator","AI CV Generator"],["improver","AI CV Improver"],["ats","ATS Checker"],["matcher","Job Matcher"]];
  let body="";
  if(aiTab==="generator")body=`<div class="card"><h2>AI CV Generator</h2>
-  <p class="muted">Tell us about the role you want — we'll draft an editable CV you can refine in the builder. It never invents qualifications.</p>
+  <p class="muted">Tell us about the role you want — we'll draft an editable CV you can refine in the builder. It never invents qualifications. ${isPro()?'★ Pro: unlimited AI.':'Free: 2 AI trials, then Pro ($10 or 1,500 ብር) for unlimited.'}</p>
   <form id="genForm"><div class="row2">
    <div class="field"><label>Job title</label><input id="genTitle" required placeholder="e.g. Nurse"></div>
    <div class="field"><label>Experience level</label><select id="genLevel"><option>Entry-level</option><option>Experienced</option><option>Senior</option><option>Recent graduate</option></select></div></div>
@@ -766,11 +777,28 @@ function aiPage(){const tabs=[["generator","AI CV Generator"],["improver","AI CV
   ${body}</div></section>`}
 function bindAI(){const f=$("#genForm");if(!f)return;
  f.addEventListener("submit",async e=>{e.preventDefault();
+  if(!aiGate())return;
+  const btn=f.querySelector('button[type="submit"]');setLoading(btn,true);
   const o={title:$("#genTitle").value.trim(),level:$("#genLevel").value,skills:$("#genSkills").value,
    education:$("#genEdu").value.trim(),goals:$("#genGoals").value.trim()};
   const cv=localAI.draft(o);
-  const summary=await aiAssist("summary",`Write a 3-line professional CV summary for a ${o.level} ${o.title}. Skills: ${o.skills}. Education: ${o.education}. Goals: ${o.goals}. Do not invent qualifications or numbers.`,()=>cv.summary);
-  cv.summary=summary;persistCV(cv);B=cv;toast("Your AI draft is ready — make it yours in the builder.");location.hash="#builder"})}
+  try{
+   const txt=await aiAssist("cv-draft",
+    `Create a complete editable CV draft as JSON only, no markdown. Keys: summary (3-4 lines), technicalSkills (array 8-12), softSkills (array 5), responsibilities (array 5 bullet lines for the role), achievements (array 3, use [X]% placeholders), educationDetails (1 line), languages (array). Role: ${o.level} ${o.title}. Known skills: ${o.skills}. Education: ${o.education}. Goals: ${o.goals}. Fill most sections helpfully from this little information, but never invent employers, dates, qualifications or real numbers.`,
+    ()=>"");
+   const j=JSON.parse(txt.replace(/```json|```/g,"").trim());
+   if(j.summary)cv.summary=j.summary;
+   if(j.technicalSkills?.length)cv.skills.technical=j.technicalSkills;
+   if(j.softSkills?.length)cv.skills.soft=j.softSkills;
+   if(j.languages?.length)cv.skills.languages=j.languages;
+   if(j.responsibilities?.length)cv.experience[0].responsibilities=j.responsibilities.join("\n");
+   if(j.achievements?.length)cv.experience[0].achievements=j.achievements.join("\n");
+   if(j.educationDetails&&cv.education[0])cv.education[0].details=j.educationDetails;
+  }catch(err){/* local draft already filled */}
+  const s=session();if(s)cv.personal.fullName=premiumName()||s.name;
+  persistCV(cv);B=cv;setLoading(btn,false);
+  toast("Your AI draft is ready — most sections filled. Make it yours in the builder.");
+  location.hash="#builder"})}
 
 function coverLetterPage(){const cv=currentCV();const letters=loadLetters();
  return`<section class="section"><div class="wrap" style="max-width:900px">
@@ -796,6 +824,7 @@ function coverLetterPage(){const cv=currentCV();const letters=loadLetters();
  </div></section>`}
 function bindCoverLetter(){const f=$("#clForm");if(!f)return;
  f.addEventListener("submit",async e=>{e.preventDefault();
+  if(!aiGate())return;const btn=f.querySelector('button[type="submit"]');setLoading(btn,true);
   const cv=currentCV(),useCV=$("#clUseCV").checked&&cv;
   const o={name:$("#clName").value.trim(),title:$("#clTitle").value.trim(),company:$("#clCompany").value.trim(),
    skills:useCV?[...cv.skills.technical,...cv.skills.soft]:[],summary:useCV?cv.summary:""};
@@ -803,7 +832,7 @@ function bindCoverLetter(){const f=$("#clForm");if(!f)return;
   $("#clOut").value=await aiAssist("cover-letter",
    `Write a professional cover letter from ${o.name} applying for ${o.title} at ${o.company}. Skills: ${o.skills.join(", ")}. Summary: ${o.summary}. Job description: ${job.slice(0,1500)}. Do not invent qualifications.`,
    ()=>localAI.coverLetter(o));
-  toast("Cover letter generated — edit it to sound like you.")})}
+  setLoading(btn,false);toast("Cover letter generated — edit it to sound like you.")})}
 
 /* ---------- dashboard, admin, static pages ---------- */
 function dashboardPage(){const s=session();const cvs=loadCVs(),letters=loadLetters(),favList=TEMPLATES.filter(t=>favs().includes(t.id));
@@ -1145,9 +1174,10 @@ const AW={
  /* AI tools */
  setAiTab(tab){aiTab=tab;route()},
  async runImprove(){const text=$("#impIn").value;if(!text.trim()){toast("Paste some CV text first.");return}
+  if(!aiGate())return;const btn=event?.target;setLoading(btn,true,"Improving…");
   $("#impOut").value=await aiAssist("improve",
    `Improve this CV text: stronger action verbs, grammar fixes, professional tone, one point per line. Never invent qualifications or numbers:\n${text.slice(0,4000)}`,
-   ()=>localAI.improve(text));toast("Improved — copy it into your CV.")},
+   ()=>localAI.improve(text));setLoading(btn,false);toast("Improved — copy it into your CV.")},
  loadCVInto(id){const cv=currentCV();if(!cv){toast("No CV yet — create one in the builder.");return}
   $("#"+id).value=cvPlainText(cv);toast("Loaded “"+cv.name+"”.")},
  runATS(useCurrent){let text=$("#atsIn").value;
