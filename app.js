@@ -44,16 +44,16 @@ const TEMPLATES=[
  {id:"campusnavy",premium:true,name:"Campus Navy",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#1e40af",font:"Inter",photo:true,desc:"Navy sidebar, icon-style headings and skill sliders."},
  {id:"slateteal",name:"Slate Teal",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#3d7a8c",font:"Poppins,Inter",photo:true,desc:"Slate-teal sidebar with ribbon headings and segmented skills."},
  {id:"forestblush",name:"Forest Blush",cat:"Creative",level:"Any",ats:false,layout:"twocol",accent:"#134e4a",font:"Poppins,Inter",photo:true,desc:"Forest green and blush blocks with a round photo."},
- {id:"amberoutline",name:"Amber Outline",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,desc:"Graphite sidebar with amber outline pill headings."},
+ {id:"amberoutline",name:"Amber Outline",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#f59e0b",font:"Inter",photo:true,premium:true,price:1,desc:"Graphite sidebar with amber outline pill headings."},
  {id:"navyoval",premium:true,name:"Navy Oval",cat:"Professional",level:"Experienced",ats:false,layout:"sidebar",accent:"#172554",font:"Georgia",photo:true,desc:"Navy oval header, serif name and timeline body."},
  {id:"sageforest",premium:true,name:"Sage Forest",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#365314",font:"Poppins,Inter",photo:true,desc:"Sage and dark forest green with pill labels."},
  {id:"navyarch",premium:true,name:"Navy Arch",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#1e3a5f",font:"Poppins,Inter",photo:true,desc:"Arched navy sidebar and outlined section headings."},
  {id:"cocoabanner",premium:true,name:"Cocoa Banner",cat:"Creative",level:"Experienced",ats:false,layout:"sidebar",accent:"#9a6b4f",font:"Poppins,Inter",photo:true,desc:"Cocoa banner header, charcoal sidebar and star skills."},
  {id:"mayaminimal",name:"Maya Minimal",cat:"Minimalist",level:"Any",ats:true,layout:"classic",accent:"#a18072",font:"Inter",desc:"Letterspaced minimal elegance with a fine rule."},
  {id:"slateoval",name:"Slate Oval",cat:"Professional",level:"Any",ats:false,layout:"sidebar",accent:"#374151",font:"Inter",photo:true,desc:"Slate header, oval photo and light grey sidebar."},
- {id:"ribbongrey",name:"Ribbon Grey",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#4b5563",font:"Poppins,Inter",photo:true,desc:"Grey arch sidebar with ribbon section headings."},
+ {id:"ribbongrey",name:"Ribbon Grey",cat:"Modern",level:"Any",ats:false,layout:"sidebar",accent:"#4b5563",font:"Poppins,Inter",photo:true,premium:true,price:1,desc:"Grey arch sidebar with ribbon section headings."},
  {id:"graphiteheader",name:"Graphite Header",cat:"Professional",level:"Any",ats:true,layout:"sidebar",accent:"#3f3f46",font:"Inter",photo:true,desc:"Graphite header band with a light sidebar and timeline."},
- {id:"yellowcurve",name:"Yellow Curve",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#eab308",font:"Poppins,Inter",photo:true,desc:"Black curved sidebar with yellow label headings."},
+ {id:"yellowcurve",name:"Yellow Curve",cat:"Creative",level:"Any",ats:false,layout:"sidebar",accent:"#eab308",font:"Poppins,Inter",photo:true,premium:true,price:1,desc:"Black curved sidebar with yellow label headings."},
  {id:"charcoalportrait",name:"Charcoal Portrait",cat:"Minimalist",level:"Experienced",ats:false,layout:"sidebar",accent:"#27272a",font:"Inter",photo:true,desc:"Charcoal sidebar, monochrome portrait and clean rules."}
 ];
 const CATS=["All","Professional","Modern","Minimalist","Creative","Executive","Academic","Graduate","Entry-Level","ATS-Friendly"];
@@ -117,6 +117,10 @@ const favs=()=>store.get("aw_favs_"+ownerKey(),[]);
 const hiddenTemplates=()=>store.get("aw_tpl_hidden",[]);
 const tplPremiumOverrides=()=>store.get("aw_tpl_premium",{});
 const isTplPremium=t=>{const o=tplPremiumOverrides();return t.id in o?!!o[t.id]:!!t.premium};
+const tplPrice=t=>{const o=store.get("aw_tpl_price",{});if(t.id in o)return +o[t.id];
+ return t.price!=null?t.price:(isTplPremium(t)?10:0)};
+const priceBirr=usd=>usd>=10?"1,500":String(usd*100);
+const paidTier=()=>{const s=session();return s?+store.get("aw_paid_tier_"+s.email,0):0};
 const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id)).slice().sort((a,b)=>(isTplPremium(b)?1:0)-(isTplPremium(a)?1:0));
 let currentCVId=store.get("aw_current_"+ownerKey(),null);
 function currentCV(){const list=loadCVs();return list.find(c=>c.id===currentCVId)||list[0]||null}
@@ -324,7 +328,7 @@ const premiumUnlocked=()=>{const s=session();return !!(s&&store.get("aw_premium_
 const premiumName=()=>{const s=session();return s?store.get("aw_premium_name_"+s.email,""):""};
 async function nameFixCodeFor(email,name){const h=await sha256("applywork-name-fix-v1:"+email.trim().toLowerCase()+":"+name.trim().toLowerCase().replace(/\s+/g," "));
  return ("FIX-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
-async function unlockCodeFor(email){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase());
+async function unlockCodeFor(email,tier){const h=await sha256("applywork-premium-v1:"+email.trim().toLowerCase()+(tier&&+tier!==10?":"+tier:""));
  return ("AW-"+h.slice(0,4)+"-"+h.slice(4,8)+"-"+h.slice(8,12)).toUpperCase()}
 function premiumNameLockModal(){openModal(`${modalHead("🔒 Real full name")}
  <p>Premiumዎ ተከፍቷል። Download ከማድረግዎ በፊት <strong>እውነተኛ ሙሉ ስምዎን</strong> አንድ ጊዜ ያስገቡ።</p>
@@ -332,17 +336,17 @@ function premiumNameLockModal(){openModal(`${modalHead("🔒 Real full name")}
  <small class="muted">⚠ ስምዎ አንድ ጊዜ ብቻ ይገባል። በደንብ ያረጋግጡ — ከተቀመጠ በኋላ መቀየር አይቻልም፣ Premium ለዚህ ስም ብቻ ይሠራል።</small></div>
  <p class="form-msg" id="lockMsg" role="alert"></p>
  <button class="btn btn-primary" style="width:100%" onclick="AW.savePremiumName()">Save my name</button>`,true)}
-function premiumGate(){ensureCV();
- if(isPremiumTpl(B)&&premiumUnlocked()){const ln=premiumName();
+function premiumGate(){ensureCV();const need=tplPrice(tplOf(B));
+ if(need>0&&premiumUnlocked()&&paidTier()>=need){const ln=premiumName();
   if(!ln){premiumNameLockModal();return false}
   if(B.personal.fullName.trim().toLowerCase()!==ln.trim().toLowerCase()){
    B.personal.fullName=ln;persistCV(B)}
   return true}
- if(!isPremiumTpl(B))return true;
+ if(need===0)return true;
  const s=session();
  if(!s){toast("Premium template — please sign in first, then pay to download.");authModal("in");return false}
  const d=payDetails();
- const priceLine=[d.priceEtb?d.priceEtb+" ብር":"",d.priceUsdt?d.priceUsdt+" USDT":""].filter(Boolean).join(" / ")||"ዋጋውን በTelegram ይጠይቁ";
+ const priceLine=priceBirr(need)+" ብር / "+need+" USDT";
  openModal(`${modalHead("★ Premium template")}
  <p><strong>${esc(tplOf(B).name)}</strong> Premium template ነው። CVዎን እንደፈለጉ መቀየር ይችላሉ — download ለማድረግ ክፍያ ይፈጽሙ።</p>
  <p style="font-size:1.15rem"><strong>ዋጋ: ${esc(priceLine)}</strong></p>
@@ -877,7 +881,9 @@ function adminPage(){
     ${isTplPremium(t)?'<span class="badge premium">★ Premium</span>':'<span class="badge">Free</span>'}
     <span class="badge gray">${esc(t.cat)}</span>
     <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
-     <button class="btn btn-sm ${isTplPremium(t)?"btn-navy":"btn-ghost"}" onclick="AW.toggleTemplatePremium('${t.id}')">${isTplPremium(t)?"★ Premium → Free":"Free → ★ Premium"}</button>
+     <select onchange="AW.setTemplatePrice('${t.id}',this.value)" aria-label="Price">
+      ${[0,1,2,3,5,10].map(v=>`<option value="${v}" ${tplPrice(t)===v?"selected":""}>${v===0?"Free":"$"+v+" · "+priceBirr(v)+" ብር"}</option>`).join("")}
+     </select>
      <label class="check-row"><input type="checkbox" ${hidden.includes(t.id)?"":"checked"} onchange="AW.toggleTemplateVisible('${t.id}',this.checked)"> Show</label>
     </div></div></article>`}).join("")}</div>`;
  else if(tab==="payment"){const d=payDetails();body=`<div class="card"><h3>💰 Price & Payment settings</h3>
@@ -896,6 +902,10 @@ function adminPage(){
  else if(tab==="unlock")body=`<div class="card"><h3>🔑 Generate customer unlock code</h3>
    <p class="muted">ክፍያውን ካረጋገጥክ በኋላ የcustomer email አስገብተህ code ፍጠርለት፣ በchat ላክለት። Customer ራሱ real full name አንድ ጊዜ ያስገባል።</p>
    <div class="field"><label>Customer email (their Applywork account)</label><input id="unlockEmail" type="email"></div>
+   <div class="field"><label>Paid tier (የከፈለው)</label><select id="unlockTier">
+    <option value="1">$1 · 100 ብር</option><option value="2">$2 · 200 ብር</option>
+    <option value="3">$3 · 300 ብር</option><option value="5">$5 · 500 ብር</option>
+    <option value="10" selected>$10 · 1,500 ብር (ሁሉም Premium)</option></select></div>
    <p id="unlockOut" style="font-weight:800;font-size:1.2rem;margin:12px 0">—</p>
    <button class="btn btn-primary" onclick="AW.genUnlockCode()">Generate code</button></div>`;
  else if(tab==="namefix")body=`<div class="card"><h3>✏️ Fix customer real name (ስም ማስተካከያ)</h3>
@@ -1090,8 +1100,9 @@ const AW={
   if(name.split(" ").length<2){$("#unlockMsg").textContent="እውነተኛ ሙሉ ስምዎን ያስገቡ (ስም + የአባት ስም)።";return}
   if(!confirm("ስምዎ: "+name+"\n\nበደንብ አረጋግጠዋል? ይህ ስም አንድ ጊዜ ብቻ ይቀመጣል፣ በኋላ መቀየር አይቻልም።"))return;
   const code=($("#unlockCode").value||"").trim().toUpperCase();
-  const expected=await unlockCodeFor(s.email);
-  if(code===expected){store.set("aw_premium_"+s.email,true);store.set("aw_premium_name_"+s.email,name);
+  let tier=0;for(const tr of [1,2,3,5,10]){if(code===await unlockCodeFor(s.email,tr)){tier=tr;break}}
+  if(tier){store.set("aw_premium_"+s.email,true);
+   store.set("aw_paid_tier_"+s.email,Math.max(paidTier(),tier));store.set("aw_premium_name_"+s.email,name);
    ensureCV();B.personal.fullName=name;persistCV(B);
    closeModal();toast("Premium unlocked ለ"+name+"! አሁን download ማድረግ ይችላሉ።");rerenderBuilder()}
   else{$("#unlockMsg").textContent="Codeው ትክክል አይደለም። ክፍያዎ ከተረጋገጠ በኋላ admin የሚሰጥዎትን code ያስገቡ።"}},
@@ -1116,7 +1127,7 @@ const AW={
   else toast("Codeው ትክክል አይደለም — adminን በchat ይጠይቁ።")},
  async genUnlockCode(){const email=($("#unlockEmail").value||"").trim();
   if(!email){toast("Customer email ያስገቡ።");return}
-  $("#unlockOut").textContent=await unlockCodeFor(email)},
+  $("#unlockOut").textContent=await unlockCodeFor(email,$("#unlockTier")?.value||10)},
  downloadPDF(){if(!premiumGate())return;ensureCV();$("#printArea").innerHTML=renderCV(B,{fontSize:B.design.fontSize});
   toast("Choose “Save as PDF” in the print dialog for a print-ready A4 file.");setTimeout(()=>window.print(),350)},
  downloadDOCX(){if(!premiumGate())return;ensureCV();const blob=buildDocx(B);const a=document.createElement("a");
@@ -1180,6 +1191,10 @@ const AW={
    store.set("aw_users",store.get("aw_users",[]).filter(u=>u.email!==s.email));
    ["aw_cvs_","aw_letters_","aw_favs_","aw_current_"].forEach(p=>store.del(p+s.email));
    store.del("aw_session");B=null;currentCVId=null;closeModal();updateAuthBtn();toast("Account and data deleted.");location.hash="#home";route()})},
+ setTemplatePrice(id,v){const o=store.get("aw_tpl_price",{});o[id]=+v;store.set("aw_tpl_price",o);
+  const po=tplPremiumOverrides();po[id]=+v>0;store.set("aw_tpl_premium",po);
+  if(window.awSaveSettings)awSaveSettings({tplPrice:o,tplPremium:po});
+  toast("Template price: "+(+v===0?"Free":"$"+v));route()},
  toggleTemplatePremium(id){const o=tplPremiumOverrides();const t=TEMPLATES.find(x=>x.id===id);
   o[id]=!isTplPremium(t);store.set("aw_tpl_premium",o);if(window.awSaveTplSettings)awSaveTplSettings(o);
   toast(t.name+(o[id]?" → ★ Premium":" → Free"));route()},

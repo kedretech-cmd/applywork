@@ -46,6 +46,7 @@ async function awLoadTplSettings(){try{const db=await awChatInit();if(!db)return
  const snap=await awChat.fs.getDoc(awChat.fs.doc(db,"chats","__settings__"));
  if(snap.exists()){const d=snap.data();
   if(d.tplPremium)localStorage.setItem("aw_tpl_premium",JSON.stringify(d.tplPremium));
+  if(d.tplPrice)localStorage.setItem("aw_tpl_price",JSON.stringify(d.tplPrice));
   if(d.tplHidden)localStorage.setItem("aw_tpl_hidden",JSON.stringify(d.tplHidden));
   if(d.payDetails)localStorage.setItem("aw_paydetails",JSON.stringify(d.payDetails));
   if(d.announcement)localStorage.setItem("aw_announcement",JSON.stringify(d.announcement));
