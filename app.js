@@ -120,7 +120,9 @@ const isTplPremium=t=>{const o=tplPremiumOverrides();return t.id in o?!!o[t.id]:
 const tplPrice=t=>{const o=store.get("aw_tpl_price",{});if(t.id in o)return +o[t.id];
  return t.price!=null?t.price:(isTplPremium(t)?10:0)};
 const priceBirr=usd=>usd>=10?"1,500":String(usd*100);
-const paidTier=()=>{const s=session();return s?+store.get("aw_paid_tier_"+s.email,0):0};
+const paidTier=()=>{const s=session();if(!s)return 0;
+ const v=store.get("aw_paid_tier_"+s.email,null);
+ return v==null?(premiumUnlocked()?10:0):+v};
 const visibleTemplates=()=>TEMPLATES.filter(t=>!hiddenTemplates().includes(t.id)).slice().sort((a,b)=>(isTplPremium(b)?1:0)-(isTplPremium(a)?1:0));
 let currentCVId=store.get("aw_current_"+ownerKey(),null);
 function currentCV(){const list=loadCVs();return list.find(c=>c.id===currentCVId)||list[0]||null}
