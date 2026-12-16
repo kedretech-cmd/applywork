@@ -215,7 +215,7 @@ def build_examples():
         skills_html = "".join(f'<span class="kw">{html.escape(s)}</span>' for s in skills)
         bullets_html = "".join(f"<li>{html.escape(b)}</li>" for b in bullets)
         others = "".join(
-            f'<li><a href="/examples/{s}.html">{html.escape(n)} CV example</a></li>'
+            f'<li><a href="/examples/{s}">{html.escape(n)} CV example</a></li>'
             for s, n, *_ in EXAMPLES if s != slug)[:]
         body = f"""<section class="example-hero"><div class="wrap">
 <p class="eyebrow" style="color:#5eead4">CV Example</p>
@@ -243,8 +243,8 @@ def build_examples():
         with open(path, "w", encoding="utf-8") as f:
             f.write(page(f"{title} CV Example & Writing Guide — Applywork",
                          f"A professional {title.lower()} CV example with skills, experience bullets, education guidance and a recommended template. Build yours free with Applywork.",
-                         f"{BASE}/examples/{slug}.html", body))
-        out.append(f"{BASE}/examples/{slug}.html")
+                         f"{BASE}/examples/{slug}", body))
+        out.append(f"{BASE}/examples/{slug}")
     return out
 
 def build_advice():
@@ -252,7 +252,7 @@ def build_advice():
     for slug, title, desc, sections in ADVICE:
         secs = "".join(f"<h2>{html.escape(h)}</h2><p>{html.escape(p)}</p>" for h, p in sections)
         others = "".join(
-            f'<li><a href="/advice/{s}.html">{html.escape(t)}</a></li>'
+            f'<li><a href="/advice/{s}">{html.escape(t)}</a></li>'
             for s, t, *_ in ADVICE if s != slug)
         body = f"""<section class="example-hero"><div class="wrap">
 <p class="eyebrow" style="color:#5eead4">Career Advice</p>
@@ -268,8 +268,8 @@ def build_advice():
         path = os.path.join(ROOT, "advice", slug + ".html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page(f"{title} — Applywork Career Advice", desc,
-                         f"{BASE}/advice/{slug}.html", body))
-        out.append(f"{BASE}/advice/{slug}.html")
+                         f"{BASE}/advice/{slug}", body))
+        out.append(f"{BASE}/advice/{slug}")
     return out
 
 def build_sitemap(urls):
