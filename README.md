@@ -1,8 +1,11 @@
 # Applywork — applywork.cv
 
 AI-powered CV maker, resume builder and career platform by **KEDRE TECH**.
-Free at launch; Premium is shown as "coming soon / price to be announced" with a
-waitlist. No prices are displayed publicly by default.
+Live at https://applywork.cv — free templates plus Premium templates
+($1–$2 / 100–200 Ethiopian birr) and a Pro plan ($10 / 1,500 birr), paid
+manually via Telebirr, CBE or Binance USDT with admin verification, so job
+seekers without cards can afford it. Built to help job seekers in Ethiopia
+and Africa create ATS-friendly CVs in minutes.
 
 ## What's here
 
@@ -10,7 +13,7 @@ waitlist. No prices are displayed publicly by default.
 |---|---|
 | `index.html` | App shell, SEO/OG meta, header/footer |
 | `styles.css` | Brand design system (navy `#142B4A`, blue `#2563EB`, teal `#14B8A6`), responsive + print (A4 PDF) styles |
-| `app.js` | Vanilla-JS SPA: homepage, 45 templates with live previews, full CV builder (autosave, undo/redo, design controls, section order, photo), PDF print export, real DOCX (OOXML) export, AI tools (generator, improver, ATS checker, job matcher), cover letter generator, local accounts + dashboard, local admin, pricing + waitlist, privacy/terms/support |
+| `app.js` | Vanilla-JS SPA: homepage, 46 templates with live previews, full CV builder (autosave, undo/redo, design controls, section order, photo), PDF print export, real DOCX (OOXML) export, AI tools (generator, improver, ATS checker, job matcher), cover letter generator, local accounts + dashboard, local admin, pricing, Premium/Pro unlock, user–admin chat, privacy/terms/support |
 | `api/ai.js` | Vercel serverless AI proxy (see below) |
 | `examples/*.html` | 12 static SEO CV-example pages (generated) |
 | `advice/*.html` | 6 static SEO career-advice articles (generated) |
@@ -77,3 +80,9 @@ environment only.
 2. Add `applywork.cv` (+ `www`) domains and point DNS as Vercel instructs.
 3. Optionally set `OPENAI_API_KEY` in Vercel env vars and redeploy.
 4. Submit `https://applywork.cv/sitemap.xml` in Google Search Console.
+
+## License
+
+Applywork is free and open-source software licensed under the
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+Copyright (C) 2026 Kedre Seman / KEDRE TECH.
