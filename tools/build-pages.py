@@ -241,7 +241,7 @@ def build_examples():
 {cta_block(title)}"""
         path = os.path.join(ROOT, "examples", slug + ".html")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(page(f"{title} CV Example & Writing Guide — Applywork",
+            f.write(page(f"{title} CV Example & Writing Guide in Ethiopia — Applywork",
                          f"A professional {title.lower()} CV example with skills, experience bullets, education guidance and a recommended template. Build yours free with Applywork.",
                          f"{BASE}/examples/{slug}", body))
         out.append(f"{BASE}/examples/{slug}")
@@ -267,7 +267,7 @@ def build_advice():
 {cta_block("professional")}"""
         path = os.path.join(ROOT, "advice", slug + ".html")
         with open(path, "w", encoding="utf-8") as f:
-            f.write(page(f"{title} — Applywork Career Advice", desc,
+            f.write(page(f"{title} in Ethiopia — Applywork Career Advice", desc,
                          f"{BASE}/advice/{slug}", body))
         out.append(f"{BASE}/advice/{slug}")
     return out
